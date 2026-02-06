@@ -139,9 +139,7 @@ struct SkyMapView: View {
     
     // MARK: - 「飛ぶ」ボタン
     private var jumpButton: some View {
-        Button(action: {
-            // 今は何もしない（ハリボテ）
-        }) {
+        Button(action: onStartGame) {
             Text("飛ぶ")
                 .font(.system(size: 24, weight: .thin))
                 .foregroundColor(.black)

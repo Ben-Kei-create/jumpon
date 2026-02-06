@@ -7,14 +7,27 @@
 
 import Foundation
 
+// MARK: - StagesData
+struct StagesData: Codable {
+    let stages: [Stage]
+    let resultLines: [CommentBand] // Assuming CommentBand is already defined elsewhere or will be defined
+}
+
 // MARK: - Stage
 struct Stage: Codable, Identifiable, Hashable {
     let id: Int
-    let name: String
-    let requiredAltitude: Int // To determine if a stage is unlocked
+    let height: String
+    let heightMeters: Int
+    let label: String
+    let commentary: String
+    let resultBand: String
 
     enum CodingKeys: String, CodingKey {
-        case id, name, requiredAltitude
+        case id, height, heightMeters, label, commentary, resultBand
+    }
+    
+    var requiredAltitude: Int {
+        return heightMeters
     }
 }
 

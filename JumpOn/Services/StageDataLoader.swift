@@ -8,7 +8,7 @@
 import Foundation
 
 class StageDataLoader {
-    static func loadStages(from fileName: String) -> [Stage] {
+    static func loadStagesData(from fileName: String) -> StagesData {
         guard let url = Bundle.main.url(forResource: fileName, withExtension: "json") else {
             fatalError("Failed to find \(fileName).json in bundle.")
         }
@@ -18,10 +18,10 @@ class StageDataLoader {
         }
 
         let decoder = JSONDecoder()
-        guard let stages = try? decoder.decode([Stage].self, from: data) else {
+        guard let stagesData = try? decoder.decode(StagesData.self, from: data) else {
             fatalError("Failed to decode \(fileName).json from bundle.")
         }
 
-        return stages
+        return stagesData
     }
 }

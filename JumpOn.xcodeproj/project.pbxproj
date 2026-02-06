@@ -15,6 +15,10 @@
 		A10000000000000000000006 /* DottedLineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* DottedLineView.swift */; };
 		A10000000000000000000007 /* StickmanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* StickmanView.swift */; };
 		A10000000000000000000008 /* MapNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* MapNode.swift */; };
+		A10000000000000000000009 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* RootView.swift */; };
+		A10000000000000000000010 /* JumponGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* JumponGameView.swift */; };
+		A10000000000000000000011 /* ResultScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* ResultScreen.swift */; };
+		A10000000000000000000012 /* HeightCommentDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* HeightCommentDatabase.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +30,10 @@
 		A20000000000000000000006 /* DottedLineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DottedLineView.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* StickmanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickmanView.swift; sourceTree = "<group>"; };
 		A20000000000000000000008 /* MapNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapNode.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		A20000000000000000000010 /* JumponGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumponGameView.swift; sourceTree = "<group>"; };
+		A20000000000000000000011 /* ResultScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultScreen.swift; sourceTree = "<group>"; };
+		A20000000000000000000012 /* HeightCommentDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeightCommentDatabase.swift; sourceTree = "<group>"; };
 		A30000000000000000000001 /* JumpOn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JumpOn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -71,7 +79,10 @@
 		A50000000000000000000004 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				A20000000000000000000009 /* RootView.swift */,
 				A20000000000000000000004 /* SkyMapView.swift */,
+				A20000000000000000000010 /* JumponGameView.swift */,
+				A20000000000000000000011 /* ResultScreen.swift */,
 				A20000000000000000000005 /* MapNodeView.swift */,
 				A20000000000000000000006 /* DottedLineView.swift */,
 				A20000000000000000000007 /* StickmanView.swift */,
@@ -83,6 +94,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000008 /* MapNode.swift */,
+				A20000000000000000000012 /* HeightCommentDatabase.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -159,11 +171,15 @@
 			files = (
 				A10000000000000000000001 /* JumpOnApp.swift in Sources */,
 				A10000000000000000000002 /* ContentView.swift in Sources */,
+				A10000000000000000000009 /* RootView.swift in Sources */,
 				A10000000000000000000004 /* SkyMapView.swift in Sources */,
+				A10000000000000000000010 /* JumponGameView.swift in Sources */,
+				A10000000000000000000011 /* ResultScreen.swift in Sources */,
 				A10000000000000000000005 /* MapNodeView.swift in Sources */,
 				A10000000000000000000006 /* DottedLineView.swift in Sources */,
 				A10000000000000000000007 /* StickmanView.swift in Sources */,
 				A10000000000000000000008 /* MapNode.swift in Sources */,
+				A10000000000000000000012 /* HeightCommentDatabase.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

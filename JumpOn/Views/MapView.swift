@@ -16,16 +16,17 @@ struct MapView: View {
             List(stages) { stage in
                 NavigationLink(value: StageInfo(id: stage.id)) {
                     HStack {
-                        Text(stage.name)
+                        Text(stage.label) // Use stage.label instead of stage.name
                         Spacer()
                         if stage.requiredAltitude <= gameSettings.unlockedAltitude {
                             Image(systemName: "lock.open.fill")
-                                .foregroundColor(.green)
+                                .foregroundColor(.black) // Unlocked: black
                         } else {
                             Image(systemName: "lock.fill")
-                                .foregroundColor(.red)
+                                .foregroundColor(.gray) // Locked: gray
                         }
                     }
+                    .foregroundColor(stage.requiredAltitude <= gameSettings.unlockedAltitude ? .black : .gray) // Apply color to the whole row
                 }
                 .disabled(stage.requiredAltitude > gameSettings.unlockedAltitude)
             }
@@ -35,7 +36,7 @@ struct MapView: View {
             .navigationTitle("Select Stage")
         }
         .onAppear {
-            stages = StageDataLoader.loadStages(from: "Stages")
+            stages = StageDataLoader.loadStagesData(from: "Stages").stages // Load stages from StagesData
         }
     }
 }

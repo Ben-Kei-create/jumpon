@@ -1,483 +1,99 @@
 import Foundation
 
+// ==========================================
+// 高精度高度帯マッピングシステム
+// ==========================================
+
+/// 高度帯の定義
+public struct CommentBand: Codable, Hashable {
+    public let band: String // Corresponds to label in Stages.json
+    public let min: Double
+    public let max: Double
+    public let lines: [String]
+    
+    // Internal properties for faster lookup, not part of JSON decoding
+    private let minLog: Double
+    private let maxLog: Double
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        band = try container.decode(String.self, forKey: .band)
+        min = try container.decode(Double.self, forKey: .min)
+        max = try container.decode(Double.self, forKey: .max)
+        lines = try container.decode([String].self, forKey: .lines)
+        
+        self.minLog = min > 0 ? log10(min) : -Double.infinity
+        self.maxLog = max.isFinite ? log10(max) : Double.infinity
+    }
+    
+    public init(band: String, min: Double, max: Double, lines: [String]) {
+        self.band = band
+        self.min = min
+        self.max = max
+        self.lines = lines
+        
+        self.minLog = min > 0 ? log10(min) : -Double.infinity
+        self.maxLog = max.isFinite ? log10(max) : Double.infinity
+    }
+    
+    func containsLog(_ logAltitude: Double) -> Bool {
+        return logAltitude >= minLog && logAltitude < maxLog
+    }
+    
+    public func randomLine() -> String {
+        lines.randomElement() ?? "記録された。"
+    }
+}
+
 /// 高度に応じたシュールなコメントを提供
 struct HeightCommentDatabase {
     static let shared = HeightCommentDatabase()
     
-    private let bands: [CommentBand] = [
-        CommentBand(min: 0, max: 9, label: "0-9m", lines: [
-            "ほぼ地面。誤差として処理された。",
-            "跳んだが、意味は発生しなかった。",
-            "記録は残った。印象は残らない。",
-            "重力が仕事をした。それだけ。",
-            "本人は頑張った。結果は無関係。",
-            "地面と仲が良い。",
-            "挑戦は確認された。",
-            "現状維持に成功。",
-            "開始前とほぼ同じ。",
-            "安心できる低さ。救いではない。",
-            "空気は変わらない。",
-            "世界は何も知らない。",
-            "ジャンプという概念の下限。",
-            "誰にも見られていない。",
-            "記録係が眠そう。",
-            "誤作動ではない。",
-            "努力の量は測定外。",
-            "ここから始まるとは言わない。",
-            "低い。評価はそれだけ。",
-            "重力に忠実。",
-            "希望は未使用。",
-            "挑戦回数だけが増えた。",
-            "失敗とも言い切れない。",
-            "現実的。",
-            "空白のログ。",
-            "静かな結果。",
-            "まだ何も起きていない。",
-            "確認作業終了。",
-            "ジャンプした事実のみ。",
-            "地面が近い。以上。"
-        ]),
-        CommentBand(min: 10, max: 49, label: "10-49m", lines: [
-            "少し高い。感想はそれだけ。",
-            "数字は伸びた。意味は保留。",
-            "景色が変わるほどではない。",
-            "努力が視認できる範囲。",
-            "達成感は同梱されていない。",
-            "そこそこ跳んだ。",
-            "誤差からは脱出。",
-            "期待しすぎない高さ。",
-            "無難。",
-            "現実的な限界。",
-            "周囲は無反応。",
-            "評価に困る高さ。",
-            "悪くはない。",
-            "良くもない。",
-            "空気は同じ。",
-            "話題にはならない。",
-            "記録としては成立。",
-            "印象は薄い。",
-            "平均的。",
-            "頑張りは伝わらない。",
-            "努力の痕跡あり。",
-            "上出来ではない。",
-            "失敗でもない。",
-            "中途半端。",
-            "判断保留。",
-            "静かな達成。",
-            "誰も拍手しない。",
-            "次が本番。",
-            "通過点。",
-            "まあまあ。"
-        ]),
-        CommentBand(min: 50, max: 199, label: "50-199m", lines: [
-            "高さとしては成立。",
-            "ようやく高いと言える。",
-            "景色が仕事を始める。",
-            "現実離れはしていない。",
-            "努力が数字に反映された。",
-            "評価は分かれる。",
-            "高いが、特別ではない。",
-            "達成感は任意。",
-            "ここからが面倒。",
-            "中堅。",
-            "数字はそれっぽい。",
-            "意味を探し始める高さ。",
-            "空気はまだ普通。",
-            "無難にすごい。",
-            "説明はできる。",
-            "自慢には弱い。",
-            "記録として十分。",
-            "印象は持続しない。",
-            "数字が一人歩きする。",
-            "やや高い。",
-            "現実感が残っている。",
-            "評価される可能性あり。",
-            "安心して見られる。",
-            "まだ地球圏。",
-            "上を見てしまう。",
-            "ここで満足すると後悔。",
-            "努力の結果。",
-            "普通にすごい。",
-            "期待が生まれる。",
-            "ここからが長い。"
-        ]),
-        CommentBand(min: 200, max: 999, label: "200-999m", lines: [
-            "高い。説明が必要になる。",
-            "景色が役割を果たす。",
-            "人の高さではない。",
-            "現実感が薄れる。",
-            "数字が先行する。",
-            "すごいが怖い。",
-            "高さに意味が出る。",
-            "戻るのが面倒。",
-            "達成感は遅れて来る。",
-            "見下ろす側。",
-            "空気が違う気がする。",
-            "評価は安定。",
-            "説明が長くなる。",
-            "ここまで来た。",
-            "現実と距離ができる。",
-            "高さが主張する。",
-            "数字が強い。",
-            "見慣れない。",
-            "不安が混じる。",
-            "達成だが安心はない。",
-            "上昇は続く。",
-            "ここでやめる理由はない。",
-            "景色が仕事をする。",
-            "記録として強い。",
-            "自慢できるが疲れる。",
-            "高所。",
-            "現実離脱手前。",
-            "説明コスト増加。",
-            "次は空。",
-            "まだ序盤。"
-        ]),
-        CommentBand(min: 1000, max: 4999, label: "1000-4999m", lines: [
-            "人の領域ではない。",
-            "空気が仕事を放棄。",
-            "高さが現実を拒否。",
-            "説明が追いつかない。",
-            "数字だけが信頼できる。",
-            "達成感は後日配送。",
-            "世界が小さい。",
-            "戻る気がしない。",
-            "意味が希薄。",
-            "高さだけがある。",
-            "現実感消失。",
-            "数字は立派。",
-            "感想が減る。",
-            "空が近い。",
-            "不安が常駐。",
-            "達成だが喜び不明。",
-            "高すぎる。",
-            "誰も基準を持たない。",
-            "比較不能。",
-            "高さが孤立。",
-            "評価不能。",
-            "数字だけが友達。",
-            "達成感が遅刻。",
-            "説明不能。",
-            "空気が薄い。比喩ではない。",
-            "上があるのが問題。",
-            "満足はしない。",
-            "ただ高い。",
-            "現実が遠い。",
-            "次も高い。"
-        ]),
-        CommentBand(min: 5000, max: 9999, label: "5000-9999m", lines: [
-            "成層圏の手前。",
-            "高さが現実を破壊。",
-            "数字が独立。",
-            "達成感が迷子。",
-            "空気は機能しない。",
-            "意味が後退。",
-            "誰も追いつかない。",
-            "説明は諦めた。",
-            "高さだけが残る。",
-            "孤独。",
-            "評価不能ゾーン。",
-            "現実が薄い。",
-            "数字が暴走。",
-            "人外。",
-            "ここからは自己責任。",
-            "達成感未確認。",
-            "戻る理由がない。",
-            "高さが暴力的。",
-            "意味が削れる。",
-            "空が近すぎる。",
-            "現実離脱。",
-            "比較対象消失。",
-            "達成の実感なし。",
-            "高さしかない。",
-            "数字が冷たい。",
-            "空間が広い。",
-            "説明不能。",
-            "満足しない。",
-            "次は宇宙。",
-            "引き返せない。"
-        ]),
-        CommentBand(min: 10000, max: 10000, label: "10km", lines: [
-            "成層圏。空気はない。",
-            "高度だけが存在。",
-            "意味が希薄。",
-            "達成感は輸送中。",
-            "世界が静か。",
-            "数字が全て。",
-            "現実感消失。",
-            "人の尺度外。",
-            "高さが孤立。",
-            "空しかない。",
-            "評価不能。",
-            "達成は確認。",
-            "感想は未着。",
-            "世界が遠い。",
-            "戻るのが怖い。",
-            "数字が冷静。",
-            "空気がない。以上。",
-            "説明不要。",
-            "孤高。",
-            "次も上。",
-            "満足しない。",
-            "高さが目的化。",
-            "現実不在。",
-            "意味後回し。",
-            "数字が語る。",
-            "静寂。",
-            "評価放棄。",
-            "人外領域。",
-            "空の中。",
-            "続行。"
-        ]),
-        CommentBand(min: 50000, max: 50000, label: "50km", lines: [
-            "宇宙っぽい所。",
-            "定義が曖昧。",
-            "現実は置いてきた。",
-            "意味は未同行。",
-            "数字が主役。",
-            "人は不在。",
-            "達成感不明。",
-            "空が終わる。",
-            "ここから宇宙。",
-            "説明放棄。",
-            "比較不能。",
-            "評価不能。",
-            "高さのみ。",
-            "現実消失。",
-            "静か。",
-            "数字だけが信頼。",
-            "孤立。",
-            "戻れない気がする。",
-            "達成はした。",
-            "満足はない。",
-            "空間だけ。",
-            "意味が希薄。",
-            "人の話ではない。",
-            "上が問題。",
-            "ここから本番。",
-            "静寂が濃い。",
-            "達成感欠如。",
-            "数字は正確。",
-            "宇宙前夜。",
-            "続く。"
-        ]),
-        CommentBand(min: 100000, max: 100000, label: "100km", lines: [
-            "宇宙。",
-            "空気終了。",
-            "現実不在。",
-            "数字が全て。",
-            "達成感未定義。",
-            "人の尺度外。",
-            "静寂。",
-            "比較不能。",
-            "意味希薄。",
-            "高さのみ。",
-            "孤独。",
-            "説明不能。",
-            "評価不能。",
-            "数字は正しい。",
-            "満足は未確認。",
-            "宇宙に到達。",
-            "戻る理由消失。",
-            "空しかない。",
-            "達成は事実。",
-            "感情は不在。",
-            "現実断絶。",
-            "次も宇宙。",
-            "高さが孤立。",
-            "意味後退。",
-            "数字冷静。",
-            "静かすぎる。",
-            "説明放棄。",
-            "人外。",
-            "宇宙圏。",
-            "続行。"
-        ]),
-        CommentBand(min: 1000000, max: 1000000, label: "1000km", lines: [
-            "地球低軌道。",
-            "人工物がいる。",
-            "人はいない。",
-            "数字だけが現実。",
-            "達成感不在。",
-            "意味消失。",
-            "比較対象消滅。",
-            "孤立。",
-            "地球が小さい。",
-            "戻れない感覚。",
-            "高さのみ。",
-            "評価不能。",
-            "説明不能。",
-            "数字は正確。",
-            "満足はない。",
-            "宇宙の中。",
-            "現実断絶。",
-            "静寂。",
-            "達成は確認。",
-            "感想なし。",
-            "次が遠い。",
-            "地球圏外感。",
-            "意味希薄。",
-            "高さが暴力。",
-            "数字が語る。",
-            "孤高。",
-            "宇宙続行。",
-            "比較不能。",
-            "達成感未定義。",
-            "進む。"
-        ]),
-        CommentBand(min: 380000000, max: 380000000, label: "Moon", lines: [
-            "月。",
-            "地球が遠い。",
-            "達成感は薄い。",
-            "意味は後回し。",
-            "数字が異常。",
-            "比較不能。",
-            "孤独。",
-            "空気なし。",
-            "現実不在。",
-            "静寂。",
-            "高さが概念化。",
-            "人の話ではない。",
-            "達成は事実。",
-            "感情未確認。",
-            "地球が小さい。",
-            "戻るのが問題。",
-            "数字だけがある。",
-            "意味希薄。",
-            "満足しない。",
-            "月面。",
-            "評価不能。",
-            "説明不能。",
-            "孤高。",
-            "宇宙の途中。",
-            "達成感欠如。",
-            "次が狂っている。",
-            "数字冷静。",
-            "現実断絶。",
-            "静か。",
-            "続行。"
-        ]),
-        CommentBand(min: 149600000000, max: 149600000000, label: "1AU", lines: [
-            "太陽圏。",
-            "距離が狂っている。",
-            "達成感消失。",
-            "意味は燃えた。",
-            "数字が支配。",
-            "現実不在。",
-            "比較不能。",
-            "人の尺度崩壊。",
-            "高さというより距離。",
-            "孤立。",
-            "説明不能。",
-            "評価不能。",
-            "満足なし。",
-            "達成は数値。",
-            "感情未対応。",
-            "宇宙の中。",
-            "戻れない。",
-            "数字冷酷。",
-            "意味消滅。",
-            "距離が全て。",
-            "静寂。",
-            "人外領域。",
-            "達成感未定義。",
-            "次は絶望。",
-            "比較対象消失。",
-            "説明放棄。",
-            "宇宙続行。",
-            "現実断絶。",
-            "孤高。",
-            "進む。"
-        ]),
-        CommentBand(min: 9460000000000000, max: 9460000000000000, label: "1lightyear", lines: [
-            "1光年。",
-            "絶望。",
-            "数字だけが理解できる。",
-            "意味は不在。",
-            "達成感皆無。",
-            "人の話ではない。",
-            "比較不能。",
-            "孤立。",
-            "距離が概念。",
-            "現実消滅。",
-            "感情未実装。",
-            "説明不能。",
-            "評価不能。",
-            "満足なし。",
-            "達成は数値。",
-            "宇宙の外側感。",
-            "戻れない。",
-            "意味消失。",
-            "数字が冷たい。",
-            "静寂。",
-            "絶望が静か。",
-            "達成感不在。",
-            "人外。",
-            "次はない。",
-            "比較不能。",
-            "説明放棄。",
-            "宇宙断絶。",
-            "孤高。",
-            "終わらない。",
-            "続行不可。"
-        ]),
-        CommentBand(min: 13800000000000000000, max: Double.infinity, label: "ObservableUniverse", lines: [
-            "観測可能な端。",
-            "ここまで来た。",
-            "意味は存在しない。",
-            "達成感は仕様外。",
-            "数字が最後。",
-            "比較不能。",
-            "孤立。",
-            "現実不在。",
-            "感情未定義。",
-            "説明不能。",
-            "評価不能。",
-            "満足しない。",
-            "達成は確認。",
-            "終点ではない。",
-            "宇宙は続く。",
-            "戻れない。",
-            "意味消滅。",
-            "静寂。",
-            "人外領域。",
-            "数字が冷酷。",
-            "絶望ではない。",
-            "希望でもない。",
-            "ただ端。",
-            "達成感欠如。",
-            "比較対象消失。",
-            "説明放棄。",
-            "宇宙断絶。",
-            "孤高。",
-            "続行。",
-            "まだ先がある。"
-        ])
-    ]
+    private let bands: [CommentBand]
+    
+    private init() {
+        // Load bands from StagesData
+        let stagesData = StageDataLoader.loadStagesData(from: "Stages")
+        self.bands = stagesData.resultLines
+    }
     
     func getComment(for height: Double) -> (label: String, comment: String) {
-        // 高度に応じた帯域を検索
-        guard let band = bands.first(where: { height >= $0.min && height <= $0.max }) else {
-            // 範囲外の場合は最も近い帯域を選択
-            if height < bands.first!.min {
-                return (bands.first!.label, bands.first!.randomLine())
+        guard height > 0 else {
+            // Default to first band if height is 0 or negative
+            if let firstBand = bands.first {
+                return (firstBand.band, firstBand.randomLine())
             } else {
-                return (bands.last!.label, bands.last!.randomLine())
+                return ("Unknown", "Failed to load comment bands.")
             }
         }
         
-        return (band.label, band.randomLine())
-    }
-}
-
-/// コメント帯域
-private struct CommentBand {
-    let min: Double
-    let max: Double
-    let label: String
-    let lines: [String]
-    
-    func randomLine() -> String {
-        lines.randomElement() ?? "記録された。"
+        let logHeight = log10(height)
+        
+        // Binary search
+        var left = 0
+        var right = bands.count - 1
+        
+        while left <= right {
+            let mid = left + (right - left) / 2
+            let band = bands[mid]
+            
+            if band.containsLog(logHeight) {
+                return (band.band, band.randomLine())
+            } else if logHeight < band.minLog {
+                right = mid - 1
+            } else {
+                left = mid + 1
+            }
+        }
+        
+        // Fallback if no band is found (should not happen with comprehensive bands)
+        // Find the closest band if the height is outside the defined ranges
+        if let firstBand = bands.first, height < firstBand.min {
+            return (firstBand.band, firstBand.randomLine())
+        } else if let lastBand = bands.last, height > lastBand.max {
+            return (lastBand.band, lastBand.randomLine())
+        }
+        
+        return ("Unknown", "No suitable comment band found.")
     }
 }
