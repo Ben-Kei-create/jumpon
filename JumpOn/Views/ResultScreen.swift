@@ -1,0 +1,87 @@
+import SwiftUI
+
+/// リザルト画面
+struct ResultScreen: View {
+    let height: Double
+    let label: String
+    let comment: String // JSONから引いてきたランダムセリフ
+    var onRetry: () -> Void
+    var onMap: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.white.ignoresSafeArea()
+            
+            VStack(spacing: 40) {
+                Spacer()
+                
+                // 到達高度
+                VStack(spacing: 8) {
+                    Text(formatHeight(height))
+                        .font(.system(size: 60, weight: .thin, design: .monospaced))
+                    Text(label)
+                        .font(.system(size: 12, weight: .light))
+                        .foregroundColor(.black.opacity(0.6))
+                }
+                
+                // シュールな一言
+                Text(comment)
+                    .font(.system(size: 16, weight: .light))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 40)
+                    .frame(height: 100)
+                
+                Spacer()
+                
+                // ボタン群
+                VStack(spacing: 16) {
+                    Button(action: onRetry) {
+                        Text("MOU IKKAI") // もう一回
+                            .font(.system(size: 18, weight: .thin))
+                            .frame(width: 200, height: 50)
+                            .overlay(
+                                Rectangle()
+                                    .stroke(Color.black, lineWidth: 1)
+                            )
+                    }
+                    
+                    Button(action: onMap) {
+                        Text("MODORU") // 戻る
+                            .font(.system(size: 12, weight: .light))
+                            .foregroundColor(.black.opacity(0.6))
+                    }
+                }
+                .foregroundColor(.black)
+                .padding(.bottom, 50)
+            }
+        }
+    }
+    
+    func formatHeight(_ h: Double) -> String {
+        if h >= 9_460_730_472_580_800 { // 1光年
+            let ly = h / 9_460_730_472_580_800
+            return String(format: "%.2f 光年", ly)
+        } else if h >= 149_597_870_700 { // 1AU
+            let au = h / 149_597_870_700
+            return String(format: "%.2f AU", au)
+        } else if h >= 1_000_000 { // 1000km
+            let km = h / 1000
+            return String(format: "%.0f km", km)
+        } else if h >= 1000 {
+            let km = h / 1000
+            return String(format: "%.1f km", km)
+        } else {
+            return String(format: "%.0f m", h)
+        }
+    }
+}
+
+#Preview {
+    ResultScreen(
+        height: 3776,
+        label: "富士山頂",
+        comment: "まあまあですね。",
+        onRetry: {},
+        onMap: {}
+    )
+}

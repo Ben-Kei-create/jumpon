@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "name": "Stage 1 - Foothills",
+    "requiredAltitude": 0
+  },
+  {
+    "id": 2,
+    "name": "Stage 2 - Mid-Mountain",
+    "requiredAltitude": 100
+  },
+  {
+    "id": 3,
+    "name": "Stage 3 - Peak",
+    "requiredAltitude": 200
+  }
+]
