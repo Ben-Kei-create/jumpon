@@ -19,6 +19,20 @@
 		A10000000000000000000010 /* JumponGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* JumponGameView.swift */; };
 		A10000000000000000000011 /* ResultScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* ResultScreen.swift */; };
 		A10000000000000000000012 /* HeightCommentDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* HeightCommentDatabase.swift */; };
+		A10000000000000000000013 /* Observatory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000013 /* Observatory.swift */; };
+		A10000000000000000000014 /* Stage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* Stage.swift */; };
+		A10000000000000000000015 /* EnhancedPhysicsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* EnhancedPhysicsEngine.swift */; };
+		A10000000000000000000016 /* GameSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* GameSettings.swift */; };
+		A10000000000000000000017 /* ObservatoryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* ObservatoryViewModel.swift */; };
+		A10000000000000000000018 /* StageDataLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* StageDataLoader.swift */; };
+		A10000000000000000000019 /* StreakManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* StreakManager.swift */; };
+		A10000000000000000000020 /* CosmicMicrowaveBackgroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000020 /* CosmicMicrowaveBackgroundView.swift */; };
+		A10000000000000000000021 /* DiscoveryAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000021 /* DiscoveryAnimation.swift */; };
+		A10000000000000000000022 /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* MapView.swift */; };
+		A10000000000000000000023 /* ObservatoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000023 /* ObservatoryView.swift */; };
+		A10000000000000000000024 /* PlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000024 /* PlayView.swift */; };
+		A10000000000000000000025 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000025 /* ResultView.swift */; };
+		A10000000000000000000026 /* StreakBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* StreakBadgeView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,6 +48,20 @@
 		A20000000000000000000010 /* JumponGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumponGameView.swift; sourceTree = "<group>"; };
 		A20000000000000000000011 /* ResultScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultScreen.swift; sourceTree = "<group>"; };
 		A20000000000000000000012 /* HeightCommentDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeightCommentDatabase.swift; sourceTree = "<group>"; };
+		A20000000000000000000013 /* Observatory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Observatory.swift; sourceTree = "<group>"; };
+		A20000000000000000000014 /* Stage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stage.swift; sourceTree = "<group>"; };
+		A20000000000000000000015 /* EnhancedPhysicsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnhancedPhysicsEngine.swift; sourceTree = "<group>"; };
+		A20000000000000000000016 /* GameSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSettings.swift; sourceTree = "<group>"; };
+		A20000000000000000000017 /* ObservatoryViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservatoryViewModel.swift; sourceTree = "<group>"; };
+		A20000000000000000000018 /* StageDataLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StageDataLoader.swift; sourceTree = "<group>"; };
+		A20000000000000000000019 /* StreakManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakManager.swift; sourceTree = "<group>"; };
+		A20000000000000000000020 /* CosmicMicrowaveBackgroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CosmicMicrowaveBackgroundView.swift; sourceTree = "<group>"; };
+		A20000000000000000000021 /* DiscoveryAnimation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryAnimation.swift; sourceTree = "<group>"; };
+		A20000000000000000000022 /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
+		A20000000000000000000023 /* ObservatoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservatoryView.swift; sourceTree = "<group>"; };
+		A20000000000000000000024 /* PlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayView.swift; sourceTree = "<group>"; };
+		A20000000000000000000025 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
+		A20000000000000000000026 /* StreakBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreakBadgeView.swift; sourceTree = "<group>"; };
 		A30000000000000000000001 /* JumpOn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JumpOn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -63,6 +91,7 @@
 				A20000000000000000000002 /* ContentView.swift */,
 				A50000000000000000000004 /* Views */,
 				A50000000000000000000005 /* Models */,
+				A50000000000000000000006 /* Services */,
 				A20000000000000000000003 /* Assets.xcassets */,
 			);
 			path = JumpOn;
@@ -81,11 +110,18 @@
 			children = (
 				A20000000000000000000009 /* RootView.swift */,
 				A20000000000000000000004 /* SkyMapView.swift */,
+				A20000000000000000000022 /* MapView.swift */,
+				A20000000000000000000024 /* PlayView.swift */,
 				A20000000000000000000010 /* JumponGameView.swift */,
 				A20000000000000000000011 /* ResultScreen.swift */,
+				A20000000000000000000025 /* ResultView.swift */,
 				A20000000000000000000005 /* MapNodeView.swift */,
 				A20000000000000000000006 /* DottedLineView.swift */,
 				A20000000000000000000007 /* StickmanView.swift */,
+				A20000000000000000000023 /* ObservatoryView.swift */,
+				A20000000000000000000021 /* DiscoveryAnimation.swift */,
+				A20000000000000000000026 /* StreakBadgeView.swift */,
+				A20000000000000000000020 /* CosmicMicrowaveBackgroundView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -94,9 +130,23 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000008 /* MapNode.swift */,
+				A20000000000000000000014 /* Stage.swift */,
+				A20000000000000000000013 /* Observatory.swift */,
 				A20000000000000000000012 /* HeightCommentDatabase.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		A50000000000000000000006 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000016 /* GameSettings.swift */,
+				A20000000000000000000018 /* StageDataLoader.swift */,
+				A20000000000000000000015 /* EnhancedPhysicsEngine.swift */,
+				A20000000000000000000017 /* ObservatoryViewModel.swift */,
+				A20000000000000000000019 /* StreakManager.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -173,13 +223,27 @@
 				A10000000000000000000002 /* ContentView.swift in Sources */,
 				A10000000000000000000009 /* RootView.swift in Sources */,
 				A10000000000000000000004 /* SkyMapView.swift in Sources */,
+				A10000000000000000000022 /* MapView.swift in Sources */,
+				A10000000000000000000024 /* PlayView.swift in Sources */,
 				A10000000000000000000010 /* JumponGameView.swift in Sources */,
 				A10000000000000000000011 /* ResultScreen.swift in Sources */,
+				A10000000000000000000025 /* ResultView.swift in Sources */,
 				A10000000000000000000005 /* MapNodeView.swift in Sources */,
 				A10000000000000000000006 /* DottedLineView.swift in Sources */,
 				A10000000000000000000007 /* StickmanView.swift in Sources */,
+				A10000000000000000000023 /* ObservatoryView.swift in Sources */,
+				A10000000000000000000021 /* DiscoveryAnimation.swift in Sources */,
+				A10000000000000000000026 /* StreakBadgeView.swift in Sources */,
+				A10000000000000000000020 /* CosmicMicrowaveBackgroundView.swift in Sources */,
 				A10000000000000000000008 /* MapNode.swift in Sources */,
+				A10000000000000000000014 /* Stage.swift in Sources */,
+				A10000000000000000000013 /* Observatory.swift in Sources */,
 				A10000000000000000000012 /* HeightCommentDatabase.swift in Sources */,
+				A10000000000000000000016 /* GameSettings.swift in Sources */,
+				A10000000000000000000018 /* StageDataLoader.swift in Sources */,
+				A10000000000000000000015 /* EnhancedPhysicsEngine.swift in Sources */,
+				A10000000000000000000017 /* ObservatoryViewModel.swift in Sources */,
+				A10000000000000000000019 /* StreakManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -312,7 +376,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 7R927F3U4V;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = JumpOn;
@@ -327,7 +391,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jumpon.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.fumiaki.jumpon-";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -344,7 +408,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 7R927F3U4V;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = JumpOn;
@@ -359,7 +423,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jumpon.app;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.fumiaki.jumpon-";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;

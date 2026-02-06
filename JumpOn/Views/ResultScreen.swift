@@ -4,7 +4,8 @@ import SwiftUI
 struct ResultScreen: View {
     let height: Double
     let label: String
-    let comment: String // JSONから引いてきたランダムセリフ
+    let comment: String
+    let hasEscapedGravity: Bool  // 第一宇宙速度到達フラグ
     var onRetry: () -> Void
     var onMap: () -> Void
 
@@ -22,6 +23,19 @@ struct ResultScreen: View {
                     Text(label)
                         .font(.system(size: 12, weight: .light))
                         .foregroundColor(.black.opacity(0.6))
+                }
+                
+                // 第一宇宙速度到達時の専用メッセージ
+                if hasEscapedGravity {
+                    Text("おめでとう。君はもう、落ちることはない。")
+                        .font(.system(size: 18, weight: .light))
+                        .foregroundColor(.yellow)
+                        .padding(16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(Color.black.opacity(0.8))
+                        )
+                        .padding(.horizontal, 40)
                 }
                 
                 // シュールな一言
@@ -81,6 +95,7 @@ struct ResultScreen: View {
         height: 3776,
         label: "富士山頂",
         comment: "まあまあですね。",
+        hasEscapedGravity: false,
         onRetry: {},
         onMap: {}
     )

@@ -44,13 +44,8 @@ struct PlayView: View {
             .buttonStyle(.borderedProminent)
         }
         .navigationTitle("Stage \(stageInfo.id)")
-        .navigationDestination(for: PlayResultInfo.self) { resultInfo in
+        .navigationDestination(item: $playResultInfo) { resultInfo in
             ResultView(stageInfo: resultInfo.stageInfo, score: resultInfo.score)
-        }
-        .background {
-            // Invisible NavigationLink to trigger navigation when playResultInfo is set
-            NavigationLink(destination: EmptyView(), value: playResultInfo)
-                .opacity(0)
         }
     }
 }

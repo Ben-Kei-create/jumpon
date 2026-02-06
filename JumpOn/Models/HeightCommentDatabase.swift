@@ -12,8 +12,8 @@ public struct CommentBand: Codable, Hashable {
     public let lines: [String]
     
     // Internal properties for faster lookup, not part of JSON decoding
-    private let minLog: Double
-    private let maxLog: Double
+    let minLog: Double
+    let maxLog: Double
     
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -52,8 +52,14 @@ struct HeightCommentDatabase {
     private let bands: [CommentBand]
     
     private init() {
-        // Load bands from StagesData
-        let stagesData = StageDataLoader.loadStagesData(from: "Stages")
+        // Load bands from Stages.json
+        guard let url = Bundle.main.url(forResource: "Stages", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let stagesData = try? JSONDecoder().decode(StagesData.self, from: data) else {
+            print("Failed to load Stages.json")
+            self.bands = []
+            return
+        }
         self.bands = stagesData.resultLines
     }
     
