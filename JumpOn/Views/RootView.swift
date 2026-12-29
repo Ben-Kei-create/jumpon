@@ -13,8 +13,8 @@ struct RootView: View {
     @StateObject private var observatory = ObservatoryViewModel()
     
     @State private var gameState: GameState = .map
-    @State private var finalHeight: Double = 0
-    @State private var hasEscapedGravity: Bool = false  // 第一宇宙速度フラグ
+    @State private var runResult: JumpRun.Result?
+    @State private var runID = UUID()
     @State private var discoveredLandmark: Landmark?
     @State private var showDiscovery = false
     @State private var showObservatory = false
@@ -24,7 +24,7 @@ struct RootView: View {
             switch gameState {
             case .map:
                 SkyMapView(onStartGame: {
-                    gameState = .playing
+                    startRun()
                 })
                 .transition(.opacity)
                 .overlay(alignment: .topTrailing) {
@@ -44,11 +44,12 @@ struct RootView: View {
                 JumponGameView(
                     streakManager: streakManager,
                     observatory: observatory,
-                    onGameEnd: { height in
-                        finalHeight = height
+                    onGameEnd: { result in
+                        guard gameState == .playing, runResult == nil else { return }
+                        runResult = result
                         
                         // ランドマーク発見チェック
-                        if let landmark = observatory.checkDiscovery(currentAltitude: height) {
+                        if let landmark = observatory.checkDiscovery(currentAltitude: result.maxHeight) {
                             discoveredLandmark = landmark
                             showDiscovery = true
                         } else {
@@ -58,41 +59,43 @@ struct RootView: View {
                         }
                     }
                 )
+                .id(runID)
                 .transition(.opacity)
                 
             case .result:
-                let commentData = HeightCommentDatabase.shared.getComment(for: finalHeight)
-                ResultScreen(
-                    height: finalHeight,
-                    label: commentData.label,
-                    comment: commentData.comment,
-                    hasEscapedGravity: hasEscapedGravity,
-                    onRetry: {
-                        withAnimation {
-                            gameState = .playing
+                if let result = runResult {
+                    let commentData = HeightCommentDatabase.shared.getComment(for: result.maxHeight)
+                    ResultScreen(
+                        height: result.maxHeight,
+                        label: commentData.label,
+                        comment: commentData.comment,
+                        reachedEscapeSpeed: result.reachedEscapeSpeed,
+                        outcome: result.outcome,
+                        onRetry: {
+                            withAnimation {
+                                startRun()
+                            }
+                        },
+                        onMap: {
+                            withAnimation {
+                                gameState = .map
+                            }
                         }
-                    },
-                    onMap: {
-                        withAnimation {
-                            gameState = .map
-                        }
-                    }
-                )
-                .transition(.opacity)
+                    )
+                    .transition(.opacity)
+                } else { Button("マップへ戻る") { gameState = .map } }
             }
         }
         .animation(.easeInOut(duration: 0.3), value: gameState)
         .sheet(isPresented: $showObservatory) {
             ObservatoryView(observatory: observatory)
         }
-        .fullScreenCover(isPresented: $showDiscovery) {
+        .fullScreenCover(isPresented: $showDiscovery, onDismiss: {
+            discoveredLandmark = nil
+            if runResult != nil { gameState = .result }
+        }) {
             if let landmark = discoveredLandmark {
                 DiscoveryAnimation(landmark: landmark, isPresented: $showDiscovery)
-                    .onDisappear {
-                        withAnimation {
-                            gameState = .result
-                        }
-                    }
             }
         }
         .onAppear {
@@ -100,6 +103,14 @@ struct RootView: View {
             streakManager.checkDailyStreak()
             streakManager.checkWeeklyFreezeReset()
         }
+    }
+
+    private func startRun() {
+        runResult = nil
+        discoveredLandmark = nil
+        showDiscovery = false
+        runID = UUID()
+        gameState = .playing
     }
 }
 

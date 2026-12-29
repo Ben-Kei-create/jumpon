@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// ゲーム本体 - 高精度物理エンジン統合版
+@MainActor
 struct JumponGameView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var streakManager: StreakManager
     @ObservedObject var observatory: ObservatoryViewModel
     @StateObject private var physics = EnhancedPhysicsEngine()
@@ -9,12 +11,13 @@ struct JumponGameView: View {
     @State private var stickmanY: CGFloat = 0
     @State private var trampolineSink: CGFloat = 0
     @State private var message = "FALLING..."
-    @State private var gameEnded = false
-    @State private var maxHeight: Double = 0
+    @State private var run = JumpRun()
+    @State private var timerToken = UUID()
+    @State private var readyFrame = 0
     @State private var timer: Timer?
     
     let trampolineY: CGFloat = 500
-    var onGameEnd: (Double) -> Void
+    var onGameEnd: (JumpRun.Result) -> Void
     
     var body: some View {
         ZStack {
@@ -43,9 +46,9 @@ struct JumponGameView: View {
                     .font(.system(size: 12, weight: .light))
                     .foregroundColor(.black.opacity(0.6))
                 
-                // デバッグ情報（第一宇宙速度）
+                // 理想化したモデルでの脱出速度への到達（ゲーム上の参考表示）
                 if physics.hasEscapedGravity {
-                    Text("🚀 ESCAPE VELOCITY!")
+                    Text("脱出速度に到達（モデル内）")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundColor(.yellow)
                         .padding(8)
@@ -53,7 +56,13 @@ struct JumponGameView: View {
                         .cornerRadius(8)
                 }
                 
+                Text("このステージの目標: 10 km")
+                    .font(.caption)
+                    .foregroundStyle(.black.opacity(0.7))
                 Spacer()
+                Button("終了して記録を見る") { finish(.endedByPlayer) }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.bottom, 24)
             }
             .padding(.top, 50)
             
@@ -74,92 +83,85 @@ struct JumponGameView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            if !gameEnded {
-                handleTap()
-            }
+            if scenePhase == .active && run.isActive { handleTap() }
         }
         .onAppear {
-            startGame()
+            if run.start() {
+                physics.resetRun()
+                stickmanY = trampolineY
+                trampolineSink = 0
+                readyFrame = 0
+                message = "タイミングを見てタップ！"
+            }
+            if scenePhase == .active { startTimer() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { startTimer() }
+            else { stopTimer() }
         }
         .onDisappear {
-            timer?.invalidate()
+            stopTimer()
+            run.cancel()
         }
     }
-    
-    func startGame() {
-        // 物理エンジン初期化
-        physics.altitude = 0
-        physics.velocity = 0
-        physics.isGrounded = true
-        
-        // 落下アニメーション
-        withAnimation(.easeIn(duration: 2.0)) {
-            stickmanY = trampolineY
-        }
-        
-        // トランポリン沈み込み
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-            withAnimation(.interpolatingSpring(stiffness: 50, damping: 5)) {
-                trampolineSink = 100
-            }
-        }
-        
-        // 物理更新ループ
+
+    private func startTimer() {
+        guard run.isActive, timer == nil else { return }
+        physics.resetClock()
+        let token = UUID()
+        timerToken = token
         timer = Timer.scheduledTimer(withTimeInterval: 1.0/60.0, repeats: true) { _ in
-            physics.update()
-            updateVisuals()
-            
-            // 最大高度更新
-            maxHeight = max(maxHeight, physics.altitude)
-            
-            // ゲーム終了判定（10km到達）
-            if physics.altitude >= 10000 && !gameEnded {
-                endGame()
+            Task { @MainActor in
+                guard timerToken == token, run.isActive, scenePhase == .active else { return }
+                physics.update()
+                updateVisuals()
+                run.observe(height: physics.altitude, reachedEscapeSpeed: physics.hasEscapedGravity)
+                if let outcome = run.automaticOutcome(isGrounded: physics.isGrounded) {
+                    finish(outcome)
+                }
             }
         }
     }
-    
+
+    private func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+        timerToken = UUID()
+    }
+
     func handleTap() {
-        if physics.isGrounded {
+        if run.canJump && physics.isGrounded {
             // タイミング判定
             if trampolineSink > 80 {
                 message = "PERFECT JUMP!"
+                guard run.registerJump() else { return }
                 physics.jump(power: 1000)
             } else if trampolineSink > 20 {
                 message = "GOOD"
+                guard run.registerJump() else { return }
                 physics.jump(power: 500)
             } else {
                 message = "MISS..."
-                withAnimation(.spring()) {
-                    trampolineSink = 0
-                }
+                finish(.missedTap)
                 return
             }
             
             // トランポリン反発アニメーション
-            withAnimation(.interactiveSpring(response: 0.2, dampingFraction: 0.5)) {
-                trampolineSink = -20
-            }
-            
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                withAnimation(.spring()) {
-                    trampolineSink = 0
-                }
-            }
+            withAnimation(.spring()) { trampolineSink = 0 }
         }
     }
     
     func updateVisuals() {
         // 棒人間の位置を物理エンジンと同期
-        let screenHeight: CGFloat = 800
         let visualAltitude = min(physics.altitude, 1000)  // 表示用に制限
         stickmanY = trampolineY - CGFloat(visualAltitude) * 0.5
         
         // 地面接地時のトランポリン沈み込み
-        if physics.isGrounded && trampolineSink < 80 {
-            withAnimation(.interpolatingSpring(stiffness: 50, damping: 5)) {
-                trampolineSink = 100
-            }
+        if run.canJump && physics.isGrounded {
+            // 画面演出だけの周期ゲージ。バックグラウンド中は進めない。
+            readyFrame = (readyFrame + 1) % 120
+            let progress = Double(readyFrame) / 120
+            trampolineSink = CGFloat(100 * (1 - abs(2 * progress - 1)))
         }
         
         // メッセージ更新
@@ -172,11 +174,11 @@ struct JumponGameView: View {
         }
     }
     
-    func endGame() {
-        gameEnded = true
-        timer?.invalidate()
+    private func finish(_ outcome: JumpRun.Outcome) {
+        guard let result = run.finish(outcome) else { return }
+        stopTimer()
         message = "GAME OVER"
-        onGameEnd(maxHeight)
+        onGameEnd(result)
     }
 }
 
@@ -184,7 +186,7 @@ struct JumponGameView: View {
     JumponGameView(
         streakManager: StreakManager(),
         observatory: ObservatoryViewModel()
-    ) { height in
-        print("Game ended with height: \(height)")
+    ) { result in
+        print("Game ended with height: \(result.maxHeight)")
     }
 }

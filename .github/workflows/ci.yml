@@ -1,0 +1,13 @@
+name: JumpOn CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          swiftc JumpOn/Models/JumpRun.swift Tests/JumpRunChecks.swift -o /tmp/jumpon-run-checks
+          /tmp/jumpon-run-checks
+      - run: xcodebuild -project JumpOn.xcodeproj -scheme JumpOn -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

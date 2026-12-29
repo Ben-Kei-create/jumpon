@@ -2,15 +2,16 @@ import Foundation
 import SwiftUI
 import Combine
 
-/// 高精度物理エンジン - 高度別重力・大気抵抗・第一宇宙速度
+/// ゲーム向けの近似物理モデル（教育用の厳密な軌道計算ではない）
 @MainActor
 class EnhancedPhysicsEngine: ObservableObject {
     @Published var altitude: Double = 0          // 現在の高度（メートル）
     @Published var velocity: Double = 0          // 速度（m/s）
     @Published var isGrounded: Bool = true       // 地面接地フラグ
-    @Published var hasEscapedGravity: Bool = false  // 第一宇宙速度到達
+    @Published var hasEscapedGravity: Bool = false  // モデル上の脱出速度到達
     
     private var lastUpdateTime: Date = Date()
+    private var hitStopGeneration = UUID()
     private var timeScale: Double = 1.0          // ヒットストップ用
     
     // 物理定数
@@ -21,6 +22,18 @@ class EnhancedPhysicsEngine: ObservableObject {
     // トランポリン設定
     var trampolineRestitution: Double = 0.80     // 反発係数
     
+    func resetClock() { lastUpdateTime = Date() }
+
+    func resetRun() {
+        altitude = 0
+        velocity = 0
+        isGrounded = true
+        hasEscapedGravity = false
+        timeScale = 1
+        hitStopGeneration = UUID()
+        resetClock()
+    }
+
     // MARK: - Physics Update
     
     func update() {
@@ -50,7 +63,7 @@ class EnhancedPhysicsEngine: ObservableObject {
                 handleGroundCollision()
             }
             
-            // 第一宇宙速度判定
+            // モデル上の脱出速度判定
             if !hasEscapedGravity && checkEscapeVelocity() {
                 hasEscapedGravity = true
             }
@@ -104,21 +117,24 @@ class EnhancedPhysicsEngine: ObservableObject {
         // 時間をスロー化
         timeScale = 0.1
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + stopDuration) {
+        let generation = UUID()
+        hitStopGeneration = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + stopDuration) { [weak self] in
+            guard let self, self.hitStopGeneration == generation else { return }
             self.timeScale = 1.0
         }
     }
     
     // MARK: - Escape Velocity Check
     
-    /// 第一宇宙速度を超えているか（7.9 km/s）
+    /// 理想化したモデル上で脱出速度を超えているか
     func checkEscapeVelocity() -> Bool {
         let r = earthRadius + altitude
         let escapeVel = sqrt(2 * seaLevelGravity * earthRadius * earthRadius / r)
         return velocity >= escapeVel
     }
     
-    /// 現在の第一宇宙速度を取得
+    /// モデル上の脱出速度を取得
     func getEscapeVelocity() -> Double {
         let r = earthRadius + altitude
         return sqrt(2 * seaLevelGravity * earthRadius * earthRadius / r)
@@ -129,7 +145,7 @@ class EnhancedPhysicsEngine: ObservableObject {
         velocity * 3.6
     }
     
-    /// 第一宇宙速度をkm/hで取得
+    /// モデル上の脱出速度をkm/hで取得
     var escapeVelocityKmh: Double {
         getEscapeVelocity() * 3.6
     }

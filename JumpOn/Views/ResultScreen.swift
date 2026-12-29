@@ -5,7 +5,8 @@ struct ResultScreen: View {
     let height: Double
     let label: String
     let comment: String
-    let hasEscapedGravity: Bool  // 第一宇宙速度到達フラグ
+    let reachedEscapeSpeed: Bool
+    let outcome: JumpRun.Outcome
     var onRetry: () -> Void
     var onMap: () -> Void
 
@@ -25,9 +26,10 @@ struct ResultScreen: View {
                         .foregroundColor(.black.opacity(0.6))
                 }
                 
-                // 第一宇宙速度到達時の専用メッセージ
-                if hasEscapedGravity {
-                    Text("おめでとう。君はもう、落ちることはない。")
+                Text(outcome.label).font(.headline)
+                // 脱出速度の意味は理想化モデル内に限定する。
+                if reachedEscapeSpeed {
+                    Text("モデル上の脱出速度に到達しました。実際の運動とは異なります。")
                         .font(.system(size: 18, weight: .light))
                         .foregroundColor(.yellow)
                         .padding(16)
@@ -95,7 +97,8 @@ struct ResultScreen: View {
         height: 3776,
         label: "富士山頂",
         comment: "まあまあですね。",
-        hasEscapedGravity: false,
+        reachedEscapeSpeed: false,
+        outcome: .landed,
         onRetry: {},
         onMap: {}
     )
