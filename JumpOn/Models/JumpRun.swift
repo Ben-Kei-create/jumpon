@@ -2,7 +2,7 @@ import Foundation
 
 /// A single game session. Termination and result delivery are one-shot.
 struct JumpRun {
-    enum Outcome: Equatable {
+    enum Outcome: String, Codable, Equatable {
         case targetReached, landed, missedTap, endedByPlayer
 
         var label: String {
@@ -15,7 +15,7 @@ struct JumpRun {
         }
     }
 
-    struct Result: Equatable {
+    struct Result: Codable, Equatable {
         let maxHeight: Double
         let reachedEscapeSpeed: Bool
         let outcome: Outcome
@@ -98,4 +98,77 @@ struct JumpProgress {
     }
 
     var goalFraction: Double { min(bestHeight / Self.stageGoal, 1) }
+}
+
+/// Local history, bounded to a small recent window. Old best-height data is independent.
+struct JumpHistory: Codable {
+    struct Entry: Codable, Identifiable {
+        let id: UUID
+        let date: Date
+        let result: JumpRun.Result
+    }
+
+    private(set) var entries: [Entry] = []
+    static let capacity = 50
+
+    mutating func record(id: UUID, date: Date, result: JumpRun.Result) {
+        guard result.maxHeight.isFinite, result.maxHeight >= 0,
+              !entries.contains(where: { $0.id == id }) else { return }
+        entries.insert(Entry(id: id, date: date, result: result), at: 0)
+        if entries.count > Self.capacity { entries.removeLast(entries.count - Self.capacity) }
+    }
+
+    func count(on date: Date, calendar: Calendar = .current) -> Int {
+        entries.filter { calendar.isDate($0.date, inSameDayAs: date) }.count
+    }
+}
+
+/// Local calendar streak with a single missed-day grace per Sunday-based week.
+struct StreakProgress {
+    var count: Int
+    var lastPlay: Date?
+    var freezeAvailable: Bool
+    var freezeWeek: Date?
+
+    mutating func record(on date: Date, calendar: Calendar) {
+        var calendar = calendar
+        calendar.firstWeekday = 1
+        if let lastPlay, date < lastPlay { return }
+        let week = calendar.dateInterval(of: .weekOfYear, for: date)?.start
+        if freezeWeek == nil {
+            // Preserve the old saved availability on migration until the next week.
+            freezeWeek = lastPlay.flatMap { calendar.dateInterval(of: .weekOfYear, for: $0)?.start }
+        }
+        if week != freezeWeek {
+            freezeAvailable = true
+            freezeWeek = week
+        }
+
+        if let lastPlay {
+            let elapsed = calendar.dateComponents([.day], from: calendar.startOfDay(for: lastPlay), to: calendar.startOfDay(for: date)).day ?? 0
+            if elapsed == 0 { return }
+            if elapsed == 1 {
+                count = min(max(count, 1), Int.max - 1) + 1
+            } else if elapsed == 2 && freezeAvailable {
+                freezeAvailable = false
+                count = min(max(count, 1), Int.max - 1) + 1
+            } else {
+                count = 1
+            }
+        } else {
+            count = 1
+        }
+        lastPlay = date
+    }
+
+    func displayedCount(on date: Date, calendar: Calendar) -> Int {
+        guard let lastPlay, date >= lastPlay else { return 0 }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: lastPlay), to: calendar.startOfDay(for: date)).day ?? 0
+        var weekCalendar = calendar
+        weekCalendar.firstWeekday = 1
+        let thisWeek = weekCalendar.dateInterval(of: .weekOfYear, for: date)?.start
+        let previousWeek = freezeWeek ?? weekCalendar.dateInterval(of: .weekOfYear, for: lastPlay)?.start
+        let grace = freezeAvailable || thisWeek != previousWeek
+        return days <= 1 || (days == 2 && grace) ? max(0, count) : 0
+    }
 }

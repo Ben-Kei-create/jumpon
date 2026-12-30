@@ -6,7 +6,6 @@ struct StreakBadgeView: View {
     let temperature: Double
     let glowColor: Color
     
-    @State private var isAnimating = false
     
     var body: some View {
         HStack(spacing: 8) {
@@ -19,21 +18,14 @@ struct StreakBadgeView: View {
                         endPoint: .bottom
                     )
                 )
-                .scaleEffect(isAnimating ? 1.1 : 1.0)
-                .animation(
-                    .easeInOut(duration: 0.6)
-                    .repeatForever(autoreverses: true),
-                    value: isAnimating
-                )
-            
             // ストリーク数
             Text("\(streak)")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundColor(glowColor)
             
-            // 温度表示（オプション）
+            // 温度はゲームの演出上の表示
             if streak > 0 {
-                Text(String(format: "%.0fK", temperature))
+                Text(String(format: "演出 %.0f K", temperature))
                     .font(.system(size: 10, weight: .light, design: .monospaced))
                     .foregroundColor(.black.opacity(0.6))
             }
@@ -49,9 +41,8 @@ struct StreakBadgeView: View {
                         .stroke(Color.black, lineWidth: 1)
                 )
         )
-        .onAppear {
-            isAnimating = true
-        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("連続記録 \(streak) 日")
     }
 }
 

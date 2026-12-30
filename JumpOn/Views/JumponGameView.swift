@@ -35,7 +35,7 @@ struct JumponGameView: View {
                 // ストリークバッジ
                 HStack {
                     StreakBadgeView(
-                        streak: streakManager.count,
+                        streak: streakManager.displayedCount,
                         temperature: streakManager.temperature,
                         glowColor: streakManager.glowColor
                     )

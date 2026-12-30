@@ -12,6 +12,7 @@ struct SkyMapView: View {
     var onStartGame: () -> Void = {}
     var onHelp: () -> Void = {}
     var onObservatory: () -> Void = {}
+    var onHistory: () -> Void = {}
     
     var body: some View {
         ZStack {
@@ -49,6 +50,7 @@ struct SkyMapView: View {
                 HStack {
                     Button("遊び方", action: onHelp)
                     Button("観測所", action: onObservatory)
+                    Button("記録", action: onHistory)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
@@ -168,6 +170,39 @@ struct JumpHelpView: View {
                 .padding()
             }
             .navigationTitle("遊び方")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct JumpHistoryView: View {
+    @Environment(\.dismiss) private var dismiss
+    let history: JumpHistory
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("直近50回まで") {
+                    Text("今日の記録（保存分）：\(history.count(on: Date())) 回")
+                    if history.entries.isEmpty {
+                        Text("まだプレイ記録はありません。").foregroundStyle(.secondary)
+                    }
+                    ForEach(history.entries) { entry in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(String(format: "%.0f m", entry.result.maxHeight)).font(.headline)
+                            Text(entry.result.outcome.label)
+                            Text(entry.date.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .navigationTitle("プレイ記録")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("閉じる") { dismiss() }

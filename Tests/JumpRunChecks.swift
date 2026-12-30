@@ -69,6 +69,44 @@ struct JumpRunChecks {
         precondition(restored.totalReaches == observatory.totalReaches)
         var singleRun = Observatory()
         precondition(singleRun.recordRun(maxHeight: 10_000).map(\.id) == ["fujisan", "everest"])
-        print("JumpRun lifecycle, timing, progression and discovery checks passed")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        calendar.firstWeekday = 1
+        func day(_ number: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: number))!
+        }
+        var streak = StreakProgress(count: 0, lastPlay: nil, freezeAvailable: true, freezeWeek: nil)
+        streak.record(on: day(20), calendar: calendar)
+        streak.record(on: day(20), calendar: calendar)
+        precondition(streak.count == 1)
+        streak.record(on: day(22), calendar: calendar)
+        precondition(streak.count == 2 && !streak.freezeAvailable)
+        streak.record(on: day(24), calendar: calendar)
+        precondition(streak.count == 1 && !streak.freezeAvailable)
+        streak.record(on: day(27), calendar: calendar)
+        precondition(streak.count == 1 && streak.freezeAvailable)
+        streak.record(on: day(27), calendar: calendar)
+        precondition(streak.count == 1)
+        streak.record(on: day(29), calendar: calendar)
+        precondition(streak.count == 2 && !streak.freezeAvailable)
+        streak.record(on: day(28), calendar: calendar)
+        precondition(streak.count == 2)
+        precondition(streak.displayedCount(on: day(31), calendar: calendar) == 0)
+
+        var history = JumpHistory()
+        let record = JumpRun.Result(maxHeight: 800, reachedEscapeSpeed: false, outcome: .landed)
+        let repeatedID = UUID()
+        history.record(id: repeatedID, date: day(20), result: record)
+        history.record(id: repeatedID, date: day(20), result: record)
+        precondition(history.entries.count == 1)
+        precondition(history.count(on: day(20), calendar: calendar) == 1)
+        history.record(id: UUID(), date: day(20), result: .init(maxHeight: .nan, reachedEscapeSpeed: false, outcome: .landed))
+        precondition(history.entries.count == 1)
+        for _ in 0..<55 { history.record(id: UUID(), date: day(21), result: record) }
+        precondition(history.entries.count == JumpHistory.capacity)
+        let decodedHistory = try! JSONDecoder().decode(JumpHistory.self, from: JSONEncoder().encode(history))
+        precondition(decodedHistory.count(on: day(21), calendar: calendar) == 50)
+        precondition(decodedHistory.count(on: day(20), calendar: calendar) == 0)
+        print("JumpRun lifecycle, timing, progression, discovery, streak and history checks passed")
     }
 }

@@ -18,101 +18,41 @@ class StreakManager: ObservableObject {
         loadStreak()
     }
     
-    // MARK: - Core Functions
-    
-    /// 毎日のストリークチェック
-    func checkDailyStreak() {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        
-        guard let lastPlay = lastPlayDate else {
-            // 初回プレイ
-            startStreak()
-            return
-        }
-        
-        let lastPlayDay = calendar.startOfDay(for: lastPlay)
-        let daysSince = calendar.dateComponents([.day], from: lastPlayDay, to: today).day ?? 0
-        
-        switch daysSince {
-        case 0:
-            // 今日既にプレイ済み
-            break
-            
-        case 1:
-            // 連続記録継続
-            count += 1
-            lastPlayDate = Date()
-            saveStreak()
-            
-        default:
-            // 途切れた
-            if hasStreakFreeze {
-                // 救済措置を使用
-                useStreakFreeze()
-                count += 1
-                lastPlayDate = Date()
-                saveStreak()
-            } else {
-                // リセット
-                resetStreak()
-            }
-        }
+    private let freezeWeekKey = "streak_freeze_week"
+    private var freezeWeek: Date?
+
+    private var progress: StreakProgress {
+        StreakProgress(count: count, lastPlay: lastPlayDate,
+                       freezeAvailable: hasStreakFreeze, freezeWeek: freezeWeek)
     }
-    
-    /// ストリーク開始
-    private func startStreak() {
-        count = 1
-        lastPlayDate = Date()
-        saveStreak()
-    }
-    
-    /// ストリークリセット
-    func resetStreak() {
-        count = 0
-        lastPlayDate = nil
-        saveStreak()
-    }
-    
-    /// 救済措置を使用
-    private func useStreakFreeze() {
-        hasStreakFreeze = false
-        userDefaults.set(false, forKey: freezeKey)
-    }
-    
-    /// 週次リセット（毎週日曜日）
-    func checkWeeklyFreezeReset() {
-        let calendar = Calendar.current
-        if calendar.component(.weekday, from: Date()) == 1 {  // 日曜日
-            hasStreakFreeze = true
-            userDefaults.set(true, forKey: freezeKey)
-        }
-    }
-    
-    // MARK: - Persistence
-    
-    private func saveStreak() {
+
+    var displayedCount: Int { progress.displayedCount(on: Date(), calendar: .current) }
+
+    func recordPlay(on date: Date = Date()) {
+        var state = progress
+        state.record(on: date, calendar: .current)
+        count = state.count
+        lastPlayDate = state.lastPlay
+        hasStreakFreeze = state.freezeAvailable
+        freezeWeek = state.freezeWeek
         userDefaults.set(count, forKey: streakKey)
         userDefaults.set(lastPlayDate, forKey: lastPlayKey)
+        userDefaults.set(hasStreakFreeze, forKey: freezeKey)
+        userDefaults.set(freezeWeek, forKey: freezeWeekKey)
     }
-    
+
     private func loadStreak() {
-        count = userDefaults.integer(forKey: streakKey)
+        count = max(0, userDefaults.integer(forKey: streakKey))
         lastPlayDate = userDefaults.object(forKey: lastPlayKey) as? Date
-        hasStreakFreeze = userDefaults.bool(forKey: freezeKey)
-        
-        // 初回起動時はフリーズを有効化
-        if lastPlayDate == nil {
-            hasStreakFreeze = true
-            userDefaults.set(true, forKey: freezeKey)
-        }
+        hasStreakFreeze = lastPlayDate == nil || userDefaults.bool(forKey: freezeKey)
+        freezeWeek = userDefaults.object(forKey: freezeWeekKey) as? Date
     }
-    
+
     // MARK: - Visual Effects
     
     /// ストリークに基づく温度（ケルビン）
     var temperature: Double {
-        300.0 + Double(count) * 10.0  // 基準300K + 10K/日
+        300.0 + Double(displayedCount) * 10.0  // 基準300K + 10K/日
     }
     
     /// 温度に基づく発光色
@@ -135,7 +75,7 @@ class StreakManager: ObservableObject {
     
     /// オーラの強度
     var auraIntensity: Double {
-        min(1.0, Double(count) / 100.0)
+        min(1.0, Double(displayedCount) / 100.0)
     }
     
     /// 人間が読みやすい温度表示

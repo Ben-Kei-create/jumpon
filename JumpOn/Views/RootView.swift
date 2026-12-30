@@ -13,6 +13,11 @@ struct RootView: View {
     @StateObject private var observatory = ObservatoryViewModel()
     
     @AppStorage("jumpon_best_height_v1") private var bestHeight = 0.0
+    @AppStorage("jumpon_recent_history_v1") private var historyData = Data()
+    @State private var showHistory = false
+    private var history: JumpHistory {
+        (try? JSONDecoder().decode(JumpHistory.self, from: historyData)) ?? JumpHistory()
+    }
     @State private var newBest = false
     @State private var gameState: GameState = .map
     @State private var runResult: JumpRun.Result?
@@ -25,9 +30,9 @@ struct RootView: View {
         ZStack {
             switch gameState {
             case .map:
-                SkyMapView(bestHeight: bestHeight, streakDays: streakManager.count, onStartGame: {
+                SkyMapView(bestHeight: bestHeight, streakDays: streakManager.displayedCount, onStartGame: {
                     startRun()
-                }, onHelp: { showHelp = true }, onObservatory: { showObservatory = true })
+                }, onHelp: { showHelp = true }, onObservatory: { showObservatory = true }, onHistory: { showHistory = true })
                 .transition(.opacity)
 
             case .playing:
@@ -41,10 +46,12 @@ struct RootView: View {
                         newBest = progress.record(height: result.maxHeight)
                         if newBest { bestHeight = progress.bestHeight }
                         if result.maxHeight > 0 {
-                            streakManager.checkWeeklyFreezeReset()
-                            streakManager.checkDailyStreak()
+                            streakManager.recordPlay()
                         }
                         
+                        var updatedHistory = history
+                        updatedHistory.record(id: runID, date: Date(), result: result)
+                        if let encoded = try? JSONEncoder().encode(updatedHistory) { historyData = encoded }
                         discoveries = observatory.recordRun(maxHeight: result.maxHeight)
                         withAnimation { gameState = .result }
                     }
@@ -83,6 +90,7 @@ struct RootView: View {
             ObservatoryView(observatory: observatory)
         }
         .sheet(isPresented: $showHelp) { JumpHelpView() }
+        .sheet(isPresented: $showHistory) { JumpHistoryView(history: history) }
         .preferredColorScheme(.light)
     }
 
