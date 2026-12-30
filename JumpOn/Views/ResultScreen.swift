@@ -8,78 +8,91 @@ struct ResultScreen: View {
     let reachedEscapeSpeed: Bool
     let outcome: JumpRun.Outcome
     var newBest: Bool = false
+    var discoveries: [Landmark] = []
     var onRetry: () -> Void
     var onMap: () -> Void
 
     var body: some View {
         ZStack {
             Color.white.ignoresSafeArea()
-            
-            VStack(spacing: 40) {
-                Spacer()
-                
-                // 到達高度
-                VStack(spacing: 8) {
-                    Text(formatHeight(height))
-                        .font(.system(size: 60, weight: .thin, design: .monospaced))
-                    Text(label)
-                        .font(.system(size: 12, weight: .light))
-                        .foregroundColor(.black.opacity(0.6))
-                }
-                
-                Text(outcome.label).font(.headline)
-                if newBest {
-                    Label("自己ベスト更新", systemImage: "trophy.fill")
-                        .font(.headline)
-                        .foregroundStyle(.black)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                // 脱出速度の意味は理想化モデル内に限定する。
-                if reachedEscapeSpeed {
-                    Text("モデル上の脱出速度に到達しました。実際の運動とは異なります。")
-                        .font(.system(size: 18, weight: .light))
-                        .foregroundColor(.yellow)
-                        .padding(16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(Color.black.opacity(0.8))
-                        )
-                        .padding(.horizontal, 40)
-                }
-                
-                // シュールな一言
-                Text(comment)
-                    .font(.system(size: 16, weight: .light))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-                    .frame(height: 100)
-                
-                Spacer()
-                
-                // ボタン群
-                VStack(spacing: 16) {
-                    Button(action: onRetry) {
-                        Text("MOU IKKAI") // もう一回
-                            .font(.system(size: 18, weight: .thin))
-                            .frame(width: 200, height: 50)
-                            .overlay(
-                                Rectangle()
-                                    .stroke(Color.black, lineWidth: 1)
-                            )
-                    }
-                    
-                    Button(action: onMap) {
-                        Text("MODORU") // 戻る
+
+            ScrollView {
+                VStack(spacing: 24) {
+
+                    // 到達高度
+                    VStack(spacing: 8) {
+                        Text(formatHeight(height))
+                            .font(.system(size: 60, weight: .thin, design: .monospaced))
+                        Text(label)
                             .font(.system(size: 12, weight: .light))
                             .foregroundColor(.black.opacity(0.6))
                     }
+
+                    Text(outcome.label).font(.headline)
+                    if newBest {
+                        Label("自己ベスト更新", systemImage: "trophy.fill")
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    if !discoveries.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("新発見").font(.headline)
+                            ForEach(discoveries) { landmark in
+                                Label(landmark.name, systemImage: landmark.icon)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal, 24)
+                    }
+                    // 脱出速度の意味は理想化モデル内に限定する。
+                    if reachedEscapeSpeed {
+                        Text("モデル上の脱出速度に到達しました。実際の運動とは異なります。")
+                            .font(.system(size: 18, weight: .light))
+                            .foregroundColor(.yellow)
+                            .padding(16)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.black.opacity(0.8))
+                            )
+                            .padding(.horizontal, 40)
+                    }
+
+                    // シュールな一言
+                    Text(comment)
+                        .font(.system(size: 16, weight: .light))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 40)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    // ボタン群
+                    VStack(spacing: 16) {
+                        Button(action: onRetry) {
+                            Text("もう一回")
+                                .font(.system(size: 18, weight: .thin))
+                                .frame(width: 200, height: 50)
+                                .overlay(
+                                    Rectangle()
+                                        .stroke(Color.black, lineWidth: 1)
+                                )
+                        }
+
+                        Button(action: onMap) {
+                            Text("マップへ戻る")
+                                .font(.system(size: 12, weight: .light))
+                                .foregroundColor(.black.opacity(0.6))
+                        }
+                    }
+                    .foregroundColor(.black)
+                    .padding(.bottom, 24)
                 }
-                .foregroundColor(.black)
-                .padding(.bottom, 50)
+                .padding(.top, 24)
             }
         }
     }
-    
+
     func formatHeight(_ h: Double) -> String {
         if h >= 9_460_730_472_580_800 { // 1光年
             let ly = h / 9_460_730_472_580_800

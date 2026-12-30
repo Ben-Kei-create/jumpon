@@ -19,22 +19,15 @@ class ObservatoryViewModel: ObservableObject {
     
     // MARK: - Discovery Logic
     
-    /// ランドマーク発見チェック（±5%の範囲）
-    func checkDiscovery(currentAltitude: Double) -> Landmark? {
-        for landmark in allLandmarks {
-            let tolerance = landmark.altitude * 0.05  // ±5%の範囲
-            
-            if abs(currentAltitude - landmark.altitude) <= tolerance {
-                if observatory.discover(landmark.id) {
-                    // 新発見！
-                    saveObservatory()
-                    return landmark
-                }
-            }
-        }
-        return nil
+    /// 最高高度を通過したすべての到達地点を一度のプレイとして記録。
+    func recordRun(maxHeight: Double) -> [Landmark] {
+        var updated = observatory
+        let discoveries = updated.recordRun(maxHeight: maxHeight)
+        observatory = updated
+        saveObservatory()
+        return discoveries
     }
-    
+
     /// 指定されたランドマークが発見済みか
     func isDiscovered(_ landmarkId: String) -> Bool {
         observatory.discoveredLandmarks.contains(landmarkId)
@@ -42,7 +35,7 @@ class ObservatoryViewModel: ObservableObject {
     
     /// 図鑑完成度
     var completionRate: Double {
-        observatory.completionRate(totalLandmarks: allLandmarks.count)
+        observatory.completionRate(eligibleLandmarks: Landmark.playableLandmarks)
     }
     
     /// 完成度のパーセンテージ表示
@@ -52,7 +45,7 @@ class ObservatoryViewModel: ObservableObject {
     
     /// 発見済みランドマーク数
     var discoveredCount: Int {
-        observatory.discoveredLandmarks.count
+        observatory.discoveredCount(in: Landmark.playableLandmarks)
     }
     
     // MARK: - Persistence

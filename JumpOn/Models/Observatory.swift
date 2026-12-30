@@ -38,20 +38,39 @@ struct Observatory: Codable {
     }
     
     /// 図鑑の完成度
-    func completionRate(totalLandmarks: Int) -> Double {
-        Double(discoveredLandmarks.count) / Double(totalLandmarks)
+    func completionRate(eligibleLandmarks: [Landmark]) -> Double {
+        guard !eligibleLandmarks.isEmpty else { return 0 }
+        return Double(discoveredCount(in: eligibleLandmarks)) / Double(eligibleLandmarks.count)
+    }
+
+    func discoveredCount(in landmarks: [Landmark]) -> Int {
+        discoveredLandmarks.intersection(Set(landmarks.map(\.id))).count
+    }
+
+    /// A completed run counts once for every reachable milestone it passed.
+    /// Preserve previously discovered IDs even when the current stage is shorter.
+    mutating func recordRun(maxHeight: Double) -> [Landmark] {
+        guard maxHeight.isFinite, maxHeight > 0 else { return [] }
+        return Landmark.playableLandmarks.filter { landmark in
+            guard maxHeight >= landmark.altitude else { return false }
+            return discover(landmark.id)
+        }
     }
 }
 
 /// 全ランドマークデータ
 extension Landmark {
+    static var playableLandmarks: [Landmark] {
+        allLandmarks.filter { $0.altitude <= JumpProgress.stageGoal }.sorted { $0.altitude < $1.altitude }
+    }
+
     static let allLandmarks: [Landmark] = [
         // 地球
         Landmark(id: "fujisan", name: "富士山", altitude: 3776, description: "日本最高峰", icon: "mountain.2.fill", category: .earth),
         Landmark(id: "everest", name: "エベレスト", altitude: 8848, description: "地球最高峰", icon: "mountain.2.fill", category: .earth),
         
         // 大気圏
-        Landmark(id: "cruising", name: "旅客機巡航高度", altitude: 12000, description: "成層圏下部", icon: "airplane", category: .atmosphere),
+        Landmark(id: "cruising", name: "旅客機巡航高度", altitude: 12000, description: "巡航高度は機種や運航条件により異なる", icon: "airplane", category: .atmosphere),
         Landmark(id: "ozone", name: "オゾン層", altitude: 25000, description: "紫外線を吸収", icon: "shield.fill", category: .atmosphere),
         Landmark(id: "aurora", name: "オーロラ帯", altitude: 100000, description: "熱圏", icon: "sparkles", category: .atmosphere),
         

@@ -80,8 +80,14 @@ struct JumponGameView: View {
                             .accessibilityHint("タイミングゲージを見て押す")
                     }
                     .padding()
-                } else if let timingFeedback {
-                    Text("判定: " + timingFeedback.rawValue).font(.caption.bold())
+                } else {
+                    if let timingFeedback {
+                        Text("判定: " + timingFeedback.rawValue).font(.caption.bold())
+                    }
+                    Button("ジャンプ（受付終了）") {}
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .disabled(true)
                 }
                 Button("終了して記録を見る") { finish(.endedByPlayer) }
                     .buttonStyle(.borderedProminent)

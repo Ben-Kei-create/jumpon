@@ -10,6 +10,8 @@ struct SkyMapView: View {
 
     // ゲーム開始コールバック
     var onStartGame: () -> Void = {}
+    var onHelp: () -> Void = {}
+    var onObservatory: () -> Void = {}
     
     var body: some View {
         ZStack {
@@ -44,6 +46,13 @@ struct SkyMapView: View {
                 }
                 
                 // 「飛ぶ」ボタン
+                HStack {
+                    Button("遊び方", action: onHelp)
+                    Button("観測所", action: onObservatory)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .padding(.bottom, 8)
                 jumpButton
             }
             
@@ -99,7 +108,7 @@ struct SkyMapView: View {
     // MARK: - 「飛ぶ」ボタン
     private var jumpButton: some View {
         Button(action: onStartGame) {
-            Text("飛ぶ")
+            Text("すぐ遊ぶ")
                 .font(.system(size: 24, weight: .thin))
                 .foregroundColor(.black)
                 .frame(maxWidth: .infinity)
@@ -127,4 +136,43 @@ struct SkyMapView: View {
 
 #Preview {
     SkyMapView()
+}
+
+// Repeatable, non-scoring examples. The real game uses this same grade function.
+struct JumpHelpView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var fill = 10.0
+    @State private var selected: TapTiming?
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("10 kmを目指そう").font(.title2.bold())
+                    Text("ゲージを見てジャンプを押します。着地・目標達成・タイミングミスで1回のプレイが終わります。")
+                    Text("判定の見本").font(.headline)
+                    Text("スライダーでゲージを動かし、判定を試せます。この練習は記録に残りません。")
+                    Slider(value: $fill, in: 0...100, step: 1)
+                        .accessibilityLabel("練習ゲージ")
+                        .accessibilityValue("\(Int(fill))%")
+                        .onChange(of: fill) { _, _ in selected = nil }
+                    ProgressView(value: fill / 100)
+                    Text(TapTiming.grade(fill: fill).rawValue + " · " + TapTiming.grade(fill: fill).hint)
+                    Button("判定を試す") { selected = TapTiming.grade(fill: fill) }
+                        .buttonStyle(.borderedProminent)
+                    if let selected {
+                        Text("判定: " + selected.rawValue).font(.headline)
+                    }
+                    Text("実際の運動を再現するシミュレーションではなく、タイミングで遊ぶゲームです。")
+                        .foregroundStyle(.secondary)
+                }
+                .padding()
+            }
+            .navigationTitle("遊び方")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+        }
+    }
 }

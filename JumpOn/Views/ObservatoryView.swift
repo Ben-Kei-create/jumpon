@@ -40,7 +40,7 @@ struct ObservatoryView: View {
     
     private var progressSection: some View {
         VStack(spacing: 12) {
-            Text("図鑑完成度")
+            Text("このステージの図鑑完成度")
                 .font(.system(size: 14, weight: .light))
                 .foregroundColor(.black.opacity(0.6))
             
@@ -48,10 +48,13 @@ struct ObservatoryView: View {
                 .font(.system(size: 48, weight: .thin, design: .monospaced))
                 .foregroundColor(.black)
             
-            Text("\(observatory.discoveredCount) / \(observatory.allLandmarks.count) 発見")
+            Text("\(observatory.discoveredCount) / \(Landmark.playableLandmarks.count) 発見")
                 .font(.system(size: 12, weight: .light))
                 .foregroundColor(.black.opacity(0.6))
             
+            Text("10 kmより先の地点は科学の参考情報です。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             // プログレスバー
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
@@ -101,7 +104,7 @@ struct LandmarkCard: View {
     
     var body: some View {
         VStack(spacing: 8) {
-            if isDiscovered {
+            if isDiscovered || landmark.altitude > JumpProgress.stageGoal {
                 Image(systemName: landmark.icon)
                     .font(.system(size: 40))
                     .foregroundColor(.black)
@@ -111,20 +114,25 @@ struct LandmarkCard: View {
                     .foregroundColor(.black)
                     .multilineTextAlignment(.center)
                 
-                Text(formatAltitude(landmark.altitude))
+                Text("約 " + formatAltitude(landmark.altitude))
                     .font(.system(size: 10, weight: .thin, design: .monospaced))
                     .foregroundColor(.black.opacity(0.6))
+                if landmark.altitude > JumpProgress.stageGoal {
+                    Text("参考地点・範囲外").font(.caption2)
+                }
             } else {
                 Image(systemName: "questionmark")
                     .font(.system(size: 40))
                     .foregroundColor(.black.opacity(0.3))
                 
-                Text("???")
+                Text("到達条件： " + formatAltitude(landmark.altitude))
                     .font(.system(size: 12, weight: .light))
                     .foregroundColor(.black.opacity(0.3))
             }
         }
-        .frame(width: 150, height: 120)
+        .frame(maxWidth: .infinity, minHeight: 130)
+        .padding(8)
+        .accessibilityElement(children: .combine)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .fill(isDiscovered ? Color.black.opacity(0.05) : Color.black.opacity(0.02))

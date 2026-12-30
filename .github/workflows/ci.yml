@@ -8,6 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          swiftc JumpOn/Models/JumpRun.swift JumpOn/Models/MapNode.swift Tests/JumpRunChecks.swift -o /tmp/jumpon-run-checks
+          swiftc JumpOn/Models/JumpRun.swift JumpOn/Models/MapNode.swift JumpOn/Models/Observatory.swift Tests/JumpRunChecks.swift -o /tmp/jumpon-run-checks
           /tmp/jumpon-run-checks
       - run: xcodebuild -project JumpOn.xcodeproj -scheme JumpOn -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

@@ -17,8 +17,8 @@ struct RootView: View {
     @State private var gameState: GameState = .map
     @State private var runResult: JumpRun.Result?
     @State private var runID = UUID()
-    @State private var discoveredLandmark: Landmark?
-    @State private var showDiscovery = false
+    @State private var discoveries: [Landmark] = []
+    @State private var showHelp = false
     @State private var showObservatory = false
     
     var body: some View {
@@ -27,21 +27,9 @@ struct RootView: View {
             case .map:
                 SkyMapView(bestHeight: bestHeight, streakDays: streakManager.count, onStartGame: {
                     startRun()
-                })
+                }, onHelp: { showHelp = true }, onObservatory: { showObservatory = true })
                 .transition(.opacity)
-                .overlay(alignment: .topTrailing) {
-                    // 図鑑ボタン
-                    Button(action: {
-                        showObservatory = true
-                    }) {
-                        Image(systemName: "book.fill")
-                            .font(.system(size: 20))
-                            .foregroundColor(.black)
-                            .frame(width: 44, height: 44)
-                    }
-                    .padding()
-                }
-                
+
             case .playing:
                 JumponGameView(
                     streakManager: streakManager,
@@ -57,15 +45,8 @@ struct RootView: View {
                             streakManager.checkDailyStreak()
                         }
                         
-                        // ランドマーク発見チェック
-                        if let landmark = observatory.checkDiscovery(currentAltitude: result.maxHeight) {
-                            discoveredLandmark = landmark
-                            showDiscovery = true
-                        } else {
-                            withAnimation {
-                                gameState = .result
-                            }
-                        }
+                        discoveries = observatory.recordRun(maxHeight: result.maxHeight)
+                        withAnimation { gameState = .result }
                     }
                 )
                 .id(runID)
@@ -81,6 +62,7 @@ struct RootView: View {
                         reachedEscapeSpeed: result.reachedEscapeSpeed,
                         outcome: result.outcome,
                         newBest: newBest,
+                        discoveries: discoveries,
                         onRetry: {
                             withAnimation {
                                 startRun()
@@ -100,22 +82,14 @@ struct RootView: View {
         .sheet(isPresented: $showObservatory) {
             ObservatoryView(observatory: observatory)
         }
-        .fullScreenCover(isPresented: $showDiscovery, onDismiss: {
-            discoveredLandmark = nil
-            if runResult != nil { gameState = .result }
-        }) {
-            if let landmark = discoveredLandmark {
-                DiscoveryAnimation(landmark: landmark, isPresented: $showDiscovery)
-            }
-        }
+        .sheet(isPresented: $showHelp) { JumpHelpView() }
         .preferredColorScheme(.light)
     }
 
     private func startRun() {
         newBest = false
         runResult = nil
-        discoveredLandmark = nil
-        showDiscovery = false
+        discoveries = []
         runID = UUID()
         gameState = .playing
     }
