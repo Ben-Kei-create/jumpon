@@ -11,6 +11,7 @@ struct ResultScreen: View {
     var discoveries: [Landmark] = []
     var timing: TapTiming? = nil
     var bestHeight: Double = 0
+    var bestImprovement: Double? = nil
     var onRetry: () -> Void
     var onMap: () -> Void
 
@@ -52,6 +53,10 @@ struct ResultScreen: View {
                             .font(.headline)
                             .foregroundStyle(.black)
                             .accessibilityAddTraits(.isHeader)
+                        if let bestImprovement {
+                            Text("前回ベストより +" + String(format: "%.1f m", bestImprovement))
+                                .font(.subheadline)
+                        }
                     }
                     if !discoveries.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {

@@ -127,6 +127,11 @@ struct JumpProgress {
         return true
     }
 
+    func improvement(for height: Double) -> Double? {
+        guard bestHeight > 0, height.isFinite, height > bestHeight else { return nil }
+        return height - bestHeight
+    }
+
     var goalFraction: Double { min(bestHeight / Self.stageGoal, 1) }
 }
 
@@ -140,6 +145,27 @@ struct JumpHistory: Codable {
 
     private(set) var entries: [Entry] = []
     static let capacity = 50
+
+    enum Filter: String, CaseIterable {
+        case all = "すべて"
+        case target = "目標達成"
+        case perfect = "PERFECT"
+
+        func matches(_ entry: Entry) -> Bool {
+            switch self {
+            case .all: return true
+            case .target: return entry.result.outcome == .targetReached
+            case .perfect: return entry.result.timing == .perfect
+            }
+        }
+    }
+
+    func matching(_ filter: Filter) -> [Entry] { entries.filter(filter.matches) }
+
+    var bestSavedHeight: Double? { entries.map(\.result.maxHeight).filter { $0.isFinite && $0 >= 0 }.max() }
+    var targetCount: Int { matching(.target).count }
+    var perfectCount: Int { matching(.perfect).count }
+    var recordedTimingCount: Int { entries.filter { $0.result.timing != nil }.count }
 
     mutating func record(id: UUID, date: Date, result: JumpRun.Result) {
         guard result.maxHeight.isFinite, result.maxHeight >= 0,

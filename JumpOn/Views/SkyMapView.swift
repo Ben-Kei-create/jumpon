@@ -217,16 +217,33 @@ struct JumpHelpView: View {
 struct JumpHistoryView: View {
     @Environment(\.dismiss) private var dismiss
     let history: JumpHistory
+    @State private var filter: JumpHistory.Filter = .all
 
     var body: some View {
         NavigationStack {
             List {
-                Section("直近50回まで") {
-                    Text("今日の記録（保存分）：\(history.count(on: Date())) 回")
-                    if history.entries.isEmpty {
-                        Text("まだプレイ記録はありません。").foregroundStyle(.secondary)
+                Section("保存中の記録（直近50回まで）") {
+                    Text("今日の記録：\(history.count(on: Date())) 回")
+                    if let height = history.bestSavedHeight {
+                        Text("保存分の最高高度：\(String(format: "%.0f m", height))")
                     }
-                    ForEach(history.entries) { entry in
+                    Text("目標達成：\(history.targetCount) / \(history.entries.count) 回")
+                    Text("PERFECT：\(history.perfectCount) / \(history.recordedTimingCount) 判定記録")
+                    Text("古い履歴など判定が不明な記録は、判定数に含めていません。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("履歴") {
+                    Picker("絞り込み", selection: $filter) {
+                        ForEach(JumpHistory.Filter.allCases, id: \.self) { filter in
+                            Text(filter.rawValue).tag(filter)
+                        }
+                    }
+                    let visible = history.matching(filter)
+                    if visible.isEmpty {
+                        Text(history.entries.isEmpty ? "まだプレイ記録はありません。" : "条件に合う記録はありません。")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(visible) { entry in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(String(format: "%.0f m", entry.result.maxHeight)).font(.headline)
                             Text(entry.result.outcome.label)

@@ -19,6 +19,7 @@ struct RootView: View {
         (try? JSONDecoder().decode(JumpHistory.self, from: historyData)) ?? JumpHistory()
     }
     @State private var newBest = false
+    @State private var bestImprovement: Double?
     @State private var gameState: GameState = .map
     @State private var runResult: JumpRun.Result?
     @State private var resultComment = ("プレイ記録", "今回の記録を確認しましょう。")
@@ -46,6 +47,7 @@ struct RootView: View {
                         let comment = HeightCommentDatabase.shared.getComment(for: result.maxHeight)
                         resultComment = (comment.label, comment.comment)
                         var progress = JumpProgress(bestHeight: bestHeight)
+                        bestImprovement = progress.improvement(for: result.maxHeight)
                         newBest = progress.record(height: result.maxHeight)
                         if newBest { bestHeight = progress.bestHeight }
                         if result.maxHeight > 0 {
@@ -74,6 +76,7 @@ struct RootView: View {
                         discoveries: discoveries,
                         timing: result.timing,
                         bestHeight: bestHeight,
+                        bestImprovement: bestImprovement,
                         onRetry: {
                             withAnimation {
                                 startRun()
@@ -100,6 +103,7 @@ struct RootView: View {
 
     private func startRun() {
         newBest = false
+        bestImprovement = nil
         runResult = nil
         discoveries = []
         runID = UUID()

@@ -10,4 +10,11 @@ jobs:
       - run: |
           swiftc JumpOn/Models/JumpRun.swift JumpOn/Models/MapNode.swift JumpOn/Models/Observatory.swift JumpOn/Models/Stage.swift JumpOn/Models/HeightCommentDatabase.swift JumpOn/Services/StageDataLoader.swift Tests/JumpRunChecks.swift -o /tmp/jumpon-run-checks
           /tmp/jumpon-run-checks
-      - run: xcodebuild -project JumpOn.xcodeproj -scheme JumpOn -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project JumpOn.xcodeproj -scheme JumpOn -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/jumpon-derived CODE_SIGNING_ALLOWED=NO build
+      - name: Simulator launch smoke
+        run: bash scripts/smoke-simulator.sh /tmp/jumpon-derived/Build/Products/Debug-iphonesimulator/JumpOn.app
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: jumpon-launch-screen
+          path: ${{ runner.temp }}/jumpon-launch.png
