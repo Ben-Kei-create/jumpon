@@ -39,13 +39,14 @@ struct MapNodeView: View {
                     .foregroundColor(.black)
                 
                 if node.altitude > 0 {
-                    Text(formatAltitude(node.altitude))
+                    Text(Double(node.altitude) > JumpProgress.stageGoal ? "参考地点 • " + formatAltitude(node.altitude) : formatAltitude(node.altitude))
                         .font(.system(size: 10, weight: .thin))
                         .foregroundColor(.black.opacity(0.6))
                 }
             }
             
             Spacer()
+            if node.isReached { Image(systemName: "checkmark.circle.fill").foregroundStyle(.black) }
         }
     }
     

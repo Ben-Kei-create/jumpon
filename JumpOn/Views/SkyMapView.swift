@@ -1,28 +1,13 @@
 import SwiftUI
 
-/// スクロールオフセット検出用のPreferenceKey
-struct ScrollOffsetPreferenceKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
 /// 白い虚無のマップ - メインホーム画面
 struct SkyMapView: View {
-    // サンプルデータ（下から上への順序）
-    let nodes = MapNode.sampleNodes
-    
-    // 仮のステータスデータ
-    let totalAltitude: Int = 3776
-    let streakDays: Int = 3
-    
-    // 現在地のノードインデックス（富士山頂 = インデックス2）
-    let currentNodeIndex: Int = 2
-    
-    // スクロールオフセット（浮遊効果用）
-    @State private var scrollOffset: CGFloat = 0
-    
+    var bestHeight: Double = 0
+    var streakDays: Int = 0
+    private var progress: JumpProgress { JumpProgress(bestHeight: bestHeight) }
+    private var nodes: [MapNode] { MapNode.nodes(bestHeight: progress.bestHeight) }
+    private var currentNodeIndex: Int { nodes.lastIndex(where: { $0.isReached }) ?? 0 }
+
     // ゲーム開始コールバック
     var onStartGame: () -> Void = {}
     
@@ -35,28 +20,20 @@ struct SkyMapView: View {
             VStack(spacing: 0) {
                 // ステータスバー
                 statusBar
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("ステージ目標 10 km").font(.caption.weight(.semibold))
+                    ProgressView(value: progress.goalFraction).tint(.black)
+                        .accessibilityLabel("ステージ目標への進捗")
+                    Text(progress.goalFraction >= 1 ? "目標達成！" : "次の目標まで " + formatAltitude(Int(max(0, JumpProgress.stageGoal - progress.bestHeight))))
+                        .font(.caption).foregroundStyle(.black.opacity(0.6))
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 10)
                 
                 // マップエリア（縦スクロール）
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        ZStack(alignment: .top) {
-                            // スクロールオフセット追跡
-                            GeometryReader { geo in
-                                Color.clear
-                                    .preference(
-                                        key: ScrollOffsetPreferenceKey.self,
-                                        value: geo.frame(in: .named("scroll")).minY
-                                    )
-                            }
-                            .frame(height: 0)
-                            
-                            mapContent
-                                .padding(.vertical, 60)
-                        }
-                    }
-                    .coordinateSpace(name: "scroll")
-                    .onPreferenceChange(ScrollOffsetPreferenceKey.self) { value in
-                        scrollOffset = value
+                        mapContent.padding(.vertical, 60)
                     }
                     .onAppear {
                         // 現在地にスクロール
@@ -70,35 +47,15 @@ struct SkyMapView: View {
                 jumpButton
             }
             
-            // 浮遊する棒人間（スクロールに連動）
-            VStack {
-                Spacer()
-                    .frame(height: 200)
-                
-                StickmanView()
-                    .offset(y: floatingOffset)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: scrollOffset)
-                
-                Spacer()
-            }
-            .allowsHitTesting(false)
         }
     }
-    
-    /// スクロール量に応じた浮遊オフセット
-    private var floatingOffset: CGFloat {
-        let damping: CGFloat = 0.15
-        let maxFloat: CGFloat = 40
-        let offset = scrollOffset * damping
-        return min(max(offset, -maxFloat), maxFloat)
-    }
-    
+
     // MARK: - ステータスバー
     private var statusBar: some View {
         HStack {
-            Text("累計高度")
+            Text("最高高度")
                 .font(.system(size: 10, weight: .thin))
-            Text(formatAltitude(totalAltitude))
+            Text(formatAltitude(Int(min(progress.bestHeight, Double(Int32.max)))))
                 .font(.system(size: 12, weight: .light))
             
             Spacer()
@@ -122,9 +79,11 @@ struct SkyMapView: View {
                     // ノード（棒人間はオーバーレイで別途描画）
                     MapNodeView(
                         node: node,
-                        isCurrentPosition: false
+                        isCurrentPosition: index == currentNodeIndex
                     )
                     .id(node.id)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityValue(Double(node.altitude) > JumpProgress.stageGoal ? "参考地点・現在のステージ範囲外" : (node.isReached ? "到達済み" : "未到達"))
                     .padding(.horizontal, 20)
                     
                     // 最後のノード以外は点線を表示
@@ -151,7 +110,7 @@ struct SkyMapView: View {
                 )
         }
         .padding(.horizontal, 40)
-        .padding(.bottom, 40)
+        .padding(.bottom, 20)
     }
     
     // MARK: - ヘルパー

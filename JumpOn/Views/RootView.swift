@@ -12,6 +12,8 @@ struct RootView: View {
     @StateObject private var streakManager = StreakManager()
     @StateObject private var observatory = ObservatoryViewModel()
     
+    @AppStorage("jumpon_best_height_v1") private var bestHeight = 0.0
+    @State private var newBest = false
     @State private var gameState: GameState = .map
     @State private var runResult: JumpRun.Result?
     @State private var runID = UUID()
@@ -23,7 +25,7 @@ struct RootView: View {
         ZStack {
             switch gameState {
             case .map:
-                SkyMapView(onStartGame: {
+                SkyMapView(bestHeight: bestHeight, streakDays: streakManager.count, onStartGame: {
                     startRun()
                 })
                 .transition(.opacity)
@@ -47,6 +49,13 @@ struct RootView: View {
                     onGameEnd: { result in
                         guard gameState == .playing, runResult == nil else { return }
                         runResult = result
+                        var progress = JumpProgress(bestHeight: bestHeight)
+                        newBest = progress.record(height: result.maxHeight)
+                        if newBest { bestHeight = progress.bestHeight }
+                        if result.maxHeight > 0 {
+                            streakManager.checkWeeklyFreezeReset()
+                            streakManager.checkDailyStreak()
+                        }
                         
                         // ランドマーク発見チェック
                         if let landmark = observatory.checkDiscovery(currentAltitude: result.maxHeight) {
@@ -71,6 +80,7 @@ struct RootView: View {
                         comment: commentData.comment,
                         reachedEscapeSpeed: result.reachedEscapeSpeed,
                         outcome: result.outcome,
+                        newBest: newBest,
                         onRetry: {
                             withAnimation {
                                 startRun()
@@ -98,14 +108,11 @@ struct RootView: View {
                 DiscoveryAnimation(landmark: landmark, isPresented: $showDiscovery)
             }
         }
-        .onAppear {
-            // ストリークチェック
-            streakManager.checkDailyStreak()
-            streakManager.checkWeeklyFreezeReset()
-        }
+        .preferredColorScheme(.light)
     }
 
     private func startRun() {
+        newBest = false
         runResult = nil
         discoveredLandmark = nil
         showDiscovery = false

@@ -3,6 +3,7 @@ import SwiftUI
 /// ゲーム本体 - 高精度物理エンジン統合版
 @MainActor
 struct JumponGameView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var streakManager: StreakManager
     @ObservedObject var observatory: ObservatoryViewModel
@@ -15,11 +16,14 @@ struct JumponGameView: View {
     @State private var timerToken = UUID()
     @State private var readyFrame = 0
     @State private var timer: Timer?
+    @State private var paused = false
+    @State private var timingFeedback: TapTiming?
     
-    let trampolineY: CGFloat = 500
     var onGameEnd: (JumpRun.Result) -> Void
     
     var body: some View {
+        GeometryReader { geometry in
+            let trampolineY = max(80, geometry.size.height * 0.52)
         ZStack {
             Color.white.ignoresSafeArea()
             
@@ -39,10 +43,10 @@ struct JumponGameView: View {
                 }
                 .padding()
                 
-                Text("\(Int(physics.altitude)) m")
+                Text(physics.altitude.isFinite ? String(format: "%.0f m", physics.altitude) : "— m")
                     .font(.system(.largeTitle, design: .monospaced, weight: .thin))
                 
-                Text(message)
+                Text(paused ? "一時停止中" : message)
                     .font(.system(size: 12, weight: .light))
                     .foregroundColor(.black.opacity(0.6))
                 
@@ -60,6 +64,25 @@ struct JumponGameView: View {
                     .font(.caption)
                     .foregroundStyle(.black.opacity(0.7))
                 Spacer()
+                if run.canJump {
+                    let timing = TapTiming.grade(fill: Double(trampolineSink))
+                    VStack(spacing: 6) {
+                        Text(timing.rawValue + " · " + timing.hint)
+                            .font(.caption.bold())
+                        ProgressView(value: Double(trampolineSink) / 100)
+                            .tint(.black)
+                            .accessibilityLabel("タイミング")
+                            .accessibilityValue(timing.rawValue)
+                        Button("ジャンプ") { handleTap() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .disabled(paused || scenePhase != .active)
+                            .accessibilityHint("タイミングゲージを見て押す")
+                    }
+                    .padding()
+                } else if let timingFeedback {
+                    Text("判定: " + timingFeedback.rawValue).font(.caption.bold())
+                }
                 Button("終了して記録を見る") { finish(.endedByPlayer) }
                     .buttonStyle(.borderedProminent)
                     .padding(.bottom, 24)
@@ -76,19 +99,30 @@ struct JumponGameView: View {
                 )
                 context.stroke(path, with: .color(.black), lineWidth: 3)
             }
+            .allowsHitTesting(false)
             
             // 棒人間
             StickmanView()
-                .offset(y: stickmanY - 30)
+                .position(x: geometry.size.width / 2, y: trampolineY - 30 - min(max(stickmanY, 0), trampolineY * 0.8))
+                .allowsHitTesting(false)
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if scenePhase == .active && run.isActive { handleTap() }
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(paused ? "再開" : "一時停止") {
+                paused.toggle()
+                if paused { stopTimer() }
+                else if scenePhase == .active { startTimer() }
+            }
+            .disabled(!run.isActive)
+            .buttonStyle(.bordered)
+            .padding()
         }
         .onAppear {
             if run.start() {
                 physics.resetRun()
-                stickmanY = trampolineY
+                paused = false
+                timingFeedback = nil
+                stickmanY = 0
                 trampolineSink = 0
                 readyFrame = 0
                 message = "タイミングを見てタップ！"
@@ -106,13 +140,13 @@ struct JumponGameView: View {
     }
 
     private func startTimer() {
-        guard run.isActive, timer == nil else { return }
+        guard run.isActive, !paused, timer == nil else { return }
         physics.resetClock()
         let token = UUID()
         timerToken = token
         timer = Timer.scheduledTimer(withTimeInterval: 1.0/60.0, repeats: true) { _ in
             Task { @MainActor in
-                guard timerToken == token, run.isActive, scenePhase == .active else { return }
+                guard timerToken == token, run.isActive, !paused, scenePhase == .active else { return }
                 physics.update()
                 updateVisuals()
                 run.observe(height: physics.altitude, reachedEscapeSpeed: physics.hasEscapedGravity)
@@ -130,13 +164,15 @@ struct JumponGameView: View {
     }
 
     func handleTap() {
-        if run.canJump && physics.isGrounded {
-            // タイミング判定
-            if trampolineSink > 80 {
+        if !paused && scenePhase == .active && run.canJump && physics.isGrounded {
+            // ゲージと完全に同じ判定を用いる。
+            let timing = TapTiming.grade(fill: Double(trampolineSink))
+            timingFeedback = timing
+            if timing == .perfect {
                 message = "PERFECT JUMP!"
                 guard run.registerJump() else { return }
                 physics.jump(power: 1000)
-            } else if trampolineSink > 20 {
+            } else if timing == .good {
                 message = "GOOD"
                 guard run.registerJump() else { return }
                 physics.jump(power: 500)
@@ -147,14 +183,15 @@ struct JumponGameView: View {
             }
             
             // トランポリン反発アニメーション
-            withAnimation(.spring()) { trampolineSink = 0 }
+            if reduceMotion { trampolineSink = 0 }
+            else { withAnimation(.spring()) { trampolineSink = 0 } }
         }
     }
     
     func updateVisuals() {
         // 棒人間の位置を物理エンジンと同期
-        let visualAltitude = min(physics.altitude, 1000)  // 表示用に制限
-        stickmanY = trampolineY - CGFloat(visualAltitude) * 0.5
+        let visualAltitude = physics.altitude.isFinite ? min(max(physics.altitude, 0), 1000) : 0  // 表示用に制限
+        stickmanY = CGFloat(visualAltitude) * 0.5
         
         // 地面接地時のトランポリン沈み込み
         if run.canJump && physics.isGrounded {

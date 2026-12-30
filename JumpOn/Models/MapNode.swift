@@ -32,7 +32,16 @@ extension MapNode {
         MapNode(name: "地面", altitude: 0, isReached: true, iconType: .ground),
         MapNode(name: "東京タワー", altitude: 333, isReached: true, iconType: .tower),
         MapNode(name: "富士山頂", altitude: 3776, isReached: true, iconType: .mountain),
+        MapNode(name: "10 km・ステージ目標", altitude: 10000, isReached: false, iconType: .stratosphere),
         MapNode(name: "成層圏", altitude: 50000, isReached: false, iconType: .stratosphere),
         MapNode(name: "月", altitude: 384400000, isReached: false, iconType: .moon),
     ]
+
+    static func nodes(bestHeight: Double) -> [MapNode] {
+        let best = JumpProgress(bestHeight: bestHeight).bestHeight
+        return sampleNodes.map { node in
+            MapNode(id: node.id, name: node.name, altitude: node.altitude,
+                    isReached: Double(node.altitude) <= best, iconType: node.iconType)
+        }
+    }
 }

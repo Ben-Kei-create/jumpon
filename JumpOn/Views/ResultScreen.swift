@@ -7,6 +7,7 @@ struct ResultScreen: View {
     let comment: String
     let reachedEscapeSpeed: Bool
     let outcome: JumpRun.Outcome
+    var newBest: Bool = false
     var onRetry: () -> Void
     var onMap: () -> Void
 
@@ -27,6 +28,12 @@ struct ResultScreen: View {
                 }
                 
                 Text(outcome.label).font(.headline)
+                if newBest {
+                    Label("自己ベスト更新", systemImage: "trophy.fill")
+                        .font(.headline)
+                        .foregroundStyle(.black)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 // 脱出速度の意味は理想化モデル内に限定する。
                 if reachedEscapeSpeed {
                     Text("モデル上の脱出速度に到達しました。実際の運動とは異なります。")

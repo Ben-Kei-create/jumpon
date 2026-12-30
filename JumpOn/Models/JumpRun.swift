@@ -48,7 +48,7 @@ struct JumpRun {
 
     func automaticOutcome(isGrounded: Bool) -> Outcome? {
         guard phase == .jumping else { return nil }
-        if maxHeight >= 10_000 { return .targetReached }
+        if maxHeight >= JumpProgress.stageGoal { return .targetReached }
         return isGrounded ? .landed : nil
     }
 
@@ -59,4 +59,43 @@ struct JumpRun {
     }
 
     mutating func cancel() { phase = .ended }
+}
+
+/// Visual timing gauge: independent of the physics or simulation settings.
+enum TapTiming: String, Equatable {
+    case miss = "MISS", good = "GOOD", perfect = "PERFECT"
+
+    static func grade(fill: Double) -> Self {
+        guard fill.isFinite else { return .miss }
+        if fill > 80 { return .perfect }
+        if fill > 20 { return .good }
+        return .miss
+    }
+
+    var hint: String {
+        switch self {
+        case .miss: return "タイミングを待とう"
+        case .good: return "もう少しでパーフェクト"
+        case .perfect: return "今！"
+        }
+    }
+}
+
+/// Keep the best actual result, rejecting invalid data and never lowering a record.
+struct JumpProgress {
+    static let stageGoal = 10_000.0
+    private(set) var bestHeight: Double
+
+    init(bestHeight: Double = 0) {
+        self.bestHeight = bestHeight.isFinite ? max(0, bestHeight) : 0
+    }
+
+    @discardableResult
+    mutating func record(height: Double) -> Bool {
+        guard height.isFinite, height > bestHeight else { return false }
+        bestHeight = height
+        return true
+    }
+
+    var goalFraction: Double { min(bestHeight / Self.stageGoal, 1) }
 }
