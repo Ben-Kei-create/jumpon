@@ -17,7 +17,7 @@ struct StagesData: Codable {
 struct Stage: Codable, Identifiable, Hashable {
     let id: Int
     let height: String
-    let heightMeters: Int
+    let heightMeters: Double
     let label: String
     let commentary: String
     let resultBand: String
@@ -26,7 +26,7 @@ struct Stage: Codable, Identifiable, Hashable {
         case id, height, heightMeters, label, commentary, resultBand
     }
     
-    var requiredAltitude: Int {
+    var requiredAltitude: Double {
         return heightMeters
     }
 }

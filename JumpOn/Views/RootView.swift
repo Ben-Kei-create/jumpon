@@ -21,6 +21,7 @@ struct RootView: View {
     @State private var newBest = false
     @State private var gameState: GameState = .map
     @State private var runResult: JumpRun.Result?
+    @State private var resultComment = ("プレイ記録", "今回の記録を確認しましょう。")
     @State private var runID = UUID()
     @State private var discoveries: [Landmark] = []
     @State private var showHelp = false
@@ -42,6 +43,8 @@ struct RootView: View {
                     onGameEnd: { result in
                         guard gameState == .playing, runResult == nil else { return }
                         runResult = result
+                        let comment = HeightCommentDatabase.shared.getComment(for: result.maxHeight)
+                        resultComment = (comment.label, comment.comment)
                         var progress = JumpProgress(bestHeight: bestHeight)
                         newBest = progress.record(height: result.maxHeight)
                         if newBest { bestHeight = progress.bestHeight }
@@ -61,16 +64,16 @@ struct RootView: View {
                 
             case .result:
                 if let result = runResult {
-                    let commentData = HeightCommentDatabase.shared.getComment(for: result.maxHeight)
                     ResultScreen(
                         height: result.maxHeight,
-                        label: commentData.label,
-                        comment: commentData.comment,
+                        label: resultComment.0,
+                        comment: resultComment.1,
                         reachedEscapeSpeed: result.reachedEscapeSpeed,
                         outcome: result.outcome,
                         newBest: newBest,
                         discoveries: discoveries,
                         timing: result.timing,
+                        bestHeight: bestHeight,
                         onRetry: {
                             withAnimation {
                                 startRun()

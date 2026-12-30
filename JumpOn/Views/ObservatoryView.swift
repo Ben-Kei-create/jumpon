@@ -52,7 +52,7 @@ struct ObservatoryView: View {
                 .font(.system(size: 12, weight: .light))
                 .foregroundColor(.black.opacity(0.6))
             
-            Text("10 kmより先の地点は科学の参考情報です。")
+            Text("ゲーム高度と実際の標高・距離は別の量です。10 kmより先は参考情報です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             // プログレスバー
@@ -114,9 +114,13 @@ struct LandmarkCard: View {
                     .foregroundColor(.black)
                     .multilineTextAlignment(.center)
                 
-                Text("約 " + formatAltitude(landmark.altitude))
+                Text(landmark.quantityLabel + " 約 " + formatAltitude(landmark.altitude))
                     .font(.system(size: 10, weight: .thin, design: .monospaced))
                     .foregroundColor(.black.opacity(0.6))
+                Text(landmark.description)
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 if landmark.altitude > JumpProgress.stageGoal {
                     Text("参考地点・範囲外").font(.caption2)
                 }
@@ -125,7 +129,7 @@ struct LandmarkCard: View {
                     .font(.system(size: 40))
                     .foregroundColor(.black.opacity(0.3))
                 
-                Text("到達条件： " + formatAltitude(landmark.altitude))
+                Text("到達条件： " + String(format: "%.0f m", landmark.altitude))
                     .font(.system(size: 12, weight: .light))
                     .foregroundColor(.black.opacity(0.3))
             }

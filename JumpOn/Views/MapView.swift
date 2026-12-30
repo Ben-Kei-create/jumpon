@@ -10,6 +10,7 @@ import SwiftUI
 struct MapView: View {
     @EnvironmentObject var gameSettings: GameSettings
     @State private var stages: [Stage] = []
+    @State private var loadFailed = false
 
     var body: some View {
         NavigationStack {
@@ -18,7 +19,7 @@ struct MapView: View {
                     HStack {
                         Text(stage.label) // Use stage.label instead of stage.name
                         Spacer()
-                        if stage.requiredAltitude <= gameSettings.unlockedAltitude {
+                        if stage.requiredAltitude <= Double(gameSettings.unlockedAltitude) {
                             Image(systemName: "lock.open.fill")
                                 .foregroundColor(.black) // Unlocked: black
                         } else {
@@ -26,17 +27,26 @@ struct MapView: View {
                                 .foregroundColor(.gray) // Locked: gray
                         }
                     }
-                    .foregroundColor(stage.requiredAltitude <= gameSettings.unlockedAltitude ? .black : .gray) // Apply color to the whole row
+                    .foregroundColor(stage.requiredAltitude <= Double(gameSettings.unlockedAltitude) ? .black : .gray) // Apply color to the whole row
                 }
-                .disabled(stage.requiredAltitude > gameSettings.unlockedAltitude)
+                .disabled(stage.requiredAltitude > Double(gameSettings.unlockedAltitude))
             }
             .navigationDestination(for: StageInfo.self) { stageInfo in
                 PlayView(stageInfo: stageInfo)
             }
-            .navigationTitle("Select Stage")
+            .overlay {
+                if loadFailed { ContentUnavailableView("ステージを読み込めません", systemImage: "exclamationmark.triangle", description: Text("アプリのデータを確認してください。")) }
+            }
+            .navigationTitle("ステージ選択")
         }
         .onAppear {
-            stages = StageDataLoader.loadStagesData(from: "Stages").stages // Load stages from StagesData
+            if let data = StageDataLoader.loadStagesData(from: "Stages") {
+                stages = data.stages
+                loadFailed = false
+            } else {
+                stages = []
+                loadFailed = true
+            }
         }
     }
 }

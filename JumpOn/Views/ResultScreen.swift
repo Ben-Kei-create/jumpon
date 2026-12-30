@@ -10,6 +10,7 @@ struct ResultScreen: View {
     var newBest: Bool = false
     var discoveries: [Landmark] = []
     var timing: TapTiming? = nil
+    var bestHeight: Double = 0
     var onRetry: () -> Void
     var onMap: () -> Void
 
@@ -30,6 +31,14 @@ struct ResultScreen: View {
                     }
 
                     Text(outcome.label).font(.headline)
+                    if let next = MapNode.nextMilestone(after: max(height, bestHeight)) {
+                        Text("次の到達点：\(next.name)（\(formatHeight(Double(next.altitude)))）")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
+                    } else {
+                        Text("このステージの到達点をすべて達成").font(.headline)
+                    }
                     if let timing {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("判定: " + timing.rawValue).font(.headline)
@@ -69,7 +78,8 @@ struct ResultScreen: View {
                             .padding(.horizontal, 40)
                     }
 
-                    // シュールな一言
+                    // シュールな一言は科学情報と区別する
+                    Text("ゲーム内コメント").font(.caption).foregroundStyle(.secondary)
                     Text(comment)
                         .font(.system(size: 16, weight: .light))
                         .multilineTextAlignment(.center)

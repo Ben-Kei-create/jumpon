@@ -9,6 +9,15 @@ struct Landmark: Identifiable, Codable {
     let icon: String
     let category: Category
     
+    var quantityLabel: String {
+        switch category {
+        case .earth: return "標高"
+        case .atmosphere: return "代表高度"
+        case .space: return id == "moon" ? "平均距離" : "代表軌道高度"
+        case .stellar, .galactic: return "参考距離"
+        }
+    }
+
     enum Category: String, Codable, CaseIterable {
         case earth = "地球"
         case atmosphere = "大気圏"
@@ -66,8 +75,8 @@ extension Landmark {
 
     static let allLandmarks: [Landmark] = [
         // 地球
-        Landmark(id: "fujisan", name: "富士山", altitude: 3776, description: "日本最高峰", icon: "mountain.2.fill", category: .earth),
-        Landmark(id: "everest", name: "エベレスト", altitude: 8848, description: "地球最高峰", icon: "mountain.2.fill", category: .earth),
+        Landmark(id: "fujisan", name: "富士山", altitude: 3776, description: "海面を基準とした日本最高峰の標高。ゲーム内のジャンプ高度とは異なる。", icon: "mountain.2.fill", category: .earth),
+        Landmark(id: "everest", name: "エベレスト", altitude: 8848, description: "海面から測った世界最高峰の標高（概数）。", icon: "mountain.2.fill", category: .earth),
         
         // 大気圏
         Landmark(id: "cruising", name: "旅客機巡航高度", altitude: 12000, description: "巡航高度は機種や運航条件により異なる", icon: "airplane", category: .atmosphere),
@@ -76,7 +85,7 @@ extension Landmark {
         
         // 宇宙
         Landmark(id: "iss", name: "国際宇宙ステーション", altitude: 408000, description: "有人施設", icon: "building.2.fill", category: .space),
-        Landmark(id: "moon", name: "月", altitude: 384400000, description: "地球の衛星", icon: "moon.fill", category: .space),
+        Landmark(id: "moon", name: "月", altitude: 384400000, description: "地球から月までの平均距離。実際の距離は変化する。", icon: "moon.fill", category: .space),
         
         // 恒星系
         Landmark(id: "mars", name: "火星最接近", altitude: 5.5e10, description: "赤い惑星", icon: "circle.fill", category: .stellar),
@@ -88,6 +97,6 @@ extension Landmark {
         // 銀河系
         Landmark(id: "milkyway_center", name: "天の川銀河中心", altitude: 2.5e20, description: "超巨大ブラックホール", icon: "sparkle", category: .galactic),
         Landmark(id: "andromeda", name: "アンドロメダ銀河", altitude: 2.4e22, description: "最も近い大銀河", icon: "star.circle.fill", category: .galactic),
-        Landmark(id: "cosmic_horizon", name: "宇宙の地平線", altitude: 1.3e26, description: "観測可能な宇宙の果て", icon: "infinity", category: .galactic)
+        Landmark(id: "cosmic_horizon", name: "宇宙の地平線", altitude: 4.35e26, description: "観測可能な宇宙の半径は概算約460億光年。宇宙全体の端を意味しない。", icon: "infinity", category: .galactic)
     ]
 }
