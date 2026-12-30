@@ -70,6 +70,7 @@ struct RootView: View {
                         outcome: result.outcome,
                         newBest: newBest,
                         discoveries: discoveries,
+                        timing: result.timing,
                         onRetry: {
                             withAnimation {
                                 startRun()

@@ -19,12 +19,21 @@ struct JumpRun {
         let maxHeight: Double
         let reachedEscapeSpeed: Bool
         let outcome: Outcome
+        let timing: TapTiming?
+
+        init(maxHeight: Double, reachedEscapeSpeed: Bool, outcome: Outcome, timing: TapTiming? = nil) {
+            self.maxHeight = maxHeight
+            self.reachedEscapeSpeed = reachedEscapeSpeed
+            self.outcome = outcome
+            self.timing = timing
+        }
     }
 
     private enum Phase { case idle, ready, jumping, ended }
     private var phase = Phase.idle
     private(set) var maxHeight: Double = 0
     private var reachedEscapeSpeed = false
+    private var timing: TapTiming?
     var isActive: Bool { phase == .ready || phase == .jumping }
     var canJump: Bool { phase == .ready }
 
@@ -32,6 +41,12 @@ struct JumpRun {
         guard phase == .idle else { return false }
         phase = .ready
         return true
+    }
+
+    /// Store the first accepted tap; a repeated tap cannot overwrite its feedback.
+    mutating func recordTiming(_ grade: TapTiming) {
+        guard canJump, timing == nil else { return }
+        timing = grade
     }
 
     mutating func registerJump() -> Bool {
@@ -55,21 +70,36 @@ struct JumpRun {
     mutating func finish(_ outcome: Outcome) -> Result? {
         guard isActive else { return nil }
         phase = .ended
-        return Result(maxHeight: maxHeight, reachedEscapeSpeed: reachedEscapeSpeed, outcome: outcome)
+        return Result(maxHeight: maxHeight, reachedEscapeSpeed: reachedEscapeSpeed, outcome: outcome, timing: timing)
     }
 
     mutating func cancel() { phase = .ended }
 }
 
 /// Visual timing gauge: independent of the physics or simulation settings.
-enum TapTiming: String, Equatable {
+enum TapTiming: String, Codable, Equatable {
     case miss = "MISS", good = "GOOD", perfect = "PERFECT"
+
+    /// The existing visual triangle gauge repeats once every two seconds.
+    static func gaugeFill(phase: Double) -> Double {
+        guard phase.isFinite, phase >= 0 else { return 0 }
+        let cycle = phase.truncatingRemainder(dividingBy: 1)
+        return 100 * (1 - abs(2 * cycle - 1))
+    }
 
     static func grade(fill: Double) -> Self {
         guard fill.isFinite else { return .miss }
         if fill > 80 { return .perfect }
         if fill > 20 { return .good }
         return .miss
+    }
+
+    var resultHint: String {
+        switch self {
+        case .miss: return "ゲージが低い時のタップでした。遊び方で判定を練習できます。"
+        case .good: return "タイミングが合いました。次はゲージの見本も試してみましょう。"
+        case .perfect: return "パーフェクト判定です！"
+        }
     }
 
     var hint: String {

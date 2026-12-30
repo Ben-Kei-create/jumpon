@@ -143,6 +143,10 @@ struct SkyMapView: View {
 // Repeatable, non-scoring examples. The real game uses this same grade function.
 struct JumpHelpView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("jumpon_timing_haptics_v1") private var hapticsEnabled = true
+    @State private var practiceStart: Date?
+    @State private var practiceResult: TapTiming?
     @State private var fill = 10.0
     @State private var selected: TapTiming?
     var body: some View {
@@ -164,10 +168,41 @@ struct JumpHelpView: View {
                     if let selected {
                         Text("判定: " + selected.rawValue).font(.headline)
                     }
+                    Divider()
+                    Text("タイミング練習").font(.headline)
+                    Text("動くゲージで判定を試せます。記録や図鑑は更新されません。")
+                    if let start = practiceStart {
+                        TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
+                            let value = TapTiming.gaugeFill(phase: max(0, context.date.timeIntervalSince(start)) / 2)
+                            let grade = TapTiming.grade(fill: value)
+                            ProgressView(value: value / 100)
+                            Text(grade.rawValue + " · " + grade.hint)
+                            Button("タップ") {
+                                practiceResult = grade
+                                practiceStart = nil
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                        Button("練習を中断") { practiceStart = nil }
+                    } else {
+                        if let practiceResult {
+                            Text("練習判定: " + practiceResult.rawValue).font(.headline)
+                            Text(practiceResult.resultHint)
+                        }
+                        Button("練習を始める") {
+                            practiceResult = nil
+                            practiceStart = Date()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    Toggle("ゲーム判定の振動", isOn: $hapticsEnabled)
                     Text("実際の運動を再現するシミュレーションではなく、タイミングで遊ぶゲームです。")
                         .foregroundStyle(.secondary)
                 }
                 .padding()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { practiceStart = nil }
             }
             .navigationTitle("遊び方")
             .toolbar {
@@ -195,6 +230,7 @@ struct JumpHistoryView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(String(format: "%.0f m", entry.result.maxHeight)).font(.headline)
                             Text(entry.result.outcome.label)
+                            if let timing = entry.result.timing { Text("判定: " + timing.rawValue) }
                             Text(entry.date.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption).foregroundStyle(.secondary)
                         }

@@ -9,6 +9,7 @@ struct ResultScreen: View {
     let outcome: JumpRun.Outcome
     var newBest: Bool = false
     var discoveries: [Landmark] = []
+    var timing: TapTiming? = nil
     var onRetry: () -> Void
     var onMap: () -> Void
 
@@ -29,6 +30,14 @@ struct ResultScreen: View {
                     }
 
                     Text(outcome.label).font(.headline)
+                    if let timing {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("判定: " + timing.rawValue).font(.headline)
+                            Text(timing.resultHint).font(.body)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 24)
+                    }
                     if newBest {
                         Label("自己ベスト更新", systemImage: "trophy.fill")
                             .font(.headline)

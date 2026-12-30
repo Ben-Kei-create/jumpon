@@ -1,17 +1,19 @@
 import SwiftUI
+import UIKit
 
 /// ゲーム本体 - 高精度物理エンジン統合版
 @MainActor
 struct JumponGameView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("jumpon_timing_haptics_v1") private var hapticsEnabled = true
     @ObservedObject var streakManager: StreakManager
     @ObservedObject var observatory: ObservatoryViewModel
     @StateObject private var physics = EnhancedPhysicsEngine()
     
     @State private var stickmanY: CGFloat = 0
     @State private var trampolineSink: CGFloat = 0
-    @State private var message = "FALLING..."
+    @State private var message = "落下中"
     @State private var run = JumpRun()
     @State private var timerToken = UUID()
     @State private var readyFrame = 0
@@ -106,11 +108,13 @@ struct JumponGameView: View {
                 context.stroke(path, with: .color(.black), lineWidth: 3)
             }
             .allowsHitTesting(false)
+            .accessibilityHidden(true)
             
             // 棒人間
             StickmanView()
                 .position(x: geometry.size.width / 2, y: trampolineY - 30 - min(max(stickmanY, 0), trampolineY * 0.8))
                 .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
         }
         .overlay(alignment: .topTrailing) {
@@ -174,6 +178,15 @@ struct JumponGameView: View {
             // ゲージと完全に同じ判定を用いる。
             let timing = TapTiming.grade(fill: Double(trampolineSink))
             timingFeedback = timing
+            run.recordTiming(timing)
+            if hapticsEnabled {
+                let generator = UINotificationFeedbackGenerator()
+                switch timing {
+                case .perfect: generator.notificationOccurred(.success)
+                case .good: generator.notificationOccurred(.warning)
+                case .miss: generator.notificationOccurred(.error)
+                }
+            }
             if timing == .perfect {
                 message = "PERFECT JUMP!"
                 guard run.registerJump() else { return }
@@ -204,15 +217,15 @@ struct JumponGameView: View {
             // 画面演出だけの周期ゲージ。バックグラウンド中は進めない。
             readyFrame = (readyFrame + 1) % 120
             let progress = Double(readyFrame) / 120
-            trampolineSink = CGFloat(100 * (1 - abs(2 * progress - 1)))
+            trampolineSink = CGFloat(TapTiming.gaugeFill(phase: progress))
         }
         
         // メッセージ更新
         if !physics.isGrounded {
             if physics.velocity > 0 {
-                message = "ASCENDING..."
+                message = "上昇中"
             } else {
-                message = "FALLING..."
+                message = "落下中"
             }
         }
     }
@@ -220,7 +233,7 @@ struct JumponGameView: View {
     private func finish(_ outcome: JumpRun.Outcome) {
         guard let result = run.finish(outcome) else { return }
         stopTimer()
-        message = "GAME OVER"
+        message = "プレイ終了"
         onGameEnd(result)
     }
 }
