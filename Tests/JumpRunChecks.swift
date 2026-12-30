@@ -144,6 +144,14 @@ struct JumpRunChecks {
         precondition(database.matchingBand(for: .nan) == nil)
         precondition(database.getComment(for: 10_001).label == "プレイ記録")
         precondition(Landmark.allLandmarks.first { $0.id == "moon" }?.quantityLabel == "平均距離")
-        print("JumpRun lifecycle, timing, progression, discovery, streak, history and stage data checks passed")
+        precondition(JumpPlayfieldLayout.panelHeight(availableHeight: 200) == 150)
+        precondition(JumpPlayfieldLayout.panelHeight(availableHeight: 1_500) == 320)
+        precondition(JumpPlayfieldLayout.panelHeight(availableHeight: .nan) == 150)
+        let panel = JumpPlayfieldLayout.panelHeight(availableHeight: 300)
+        let ground = JumpPlayfieldLayout.groundY(panelHeight: panel)
+        let sink = JumpPlayfieldLayout.displaySink(rawSink: 100, panelHeight: panel)
+        precondition(ground >= 85 && ground + sink * 0.5 <= panel - 4)
+        precondition(JumpPlayfieldLayout.displaySink(rawSink: .infinity, panelHeight: panel) == 0)
+        print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data and playfield layout checks passed")
     }
 }

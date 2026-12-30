@@ -25,112 +25,58 @@ struct JumponGameView: View {
     
     var body: some View {
         GeometryReader { geometry in
-            let trampolineY = max(80, geometry.size.height * 0.52)
-        ZStack {
-            Color.white.ignoresSafeArea()
-            
-            // 宇宙背景放射（1光年以上で表示）
-            CosmicMicrowaveBackgroundView(altitude: physics.altitude)
-            
-            // 高度表示
-            VStack {
-                // ストリークバッジ
-                HStack {
-                    StreakBadgeView(
-                        streak: streakManager.displayedCount,
-                        temperature: streakManager.temperature,
-                        glowColor: streakManager.glowColor
-                    )
-                    Spacer()
-                }
-                .padding()
-                
-                Text(physics.altitude.isFinite ? String(format: "%.0f m", physics.altitude) : "— m")
-                    .font(.system(.largeTitle, design: .monospaced, weight: .thin))
-                
-                Text(paused ? "一時停止中" : message)
-                    .font(.system(size: 12, weight: .light))
-                    .foregroundColor(.black.opacity(0.6))
-                
-                // 理想化したモデルでの脱出速度への到達（ゲーム上の参考表示）
-                if physics.hasEscapedGravity {
-                    Text("脱出速度に到達（モデル内）")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.yellow)
-                        .padding(8)
-                        .background(Color.black.opacity(0.8))
-                        .cornerRadius(8)
-                }
-                
-                Text("このステージの目標: 10 km")
-                    .font(.caption)
-                    .foregroundStyle(.black.opacity(0.7))
-                Spacer()
-                if run.canJump {
-                    let timing = TapTiming.grade(fill: Double(trampolineSink))
-                    VStack(spacing: 6) {
-                        Text(timing.rawValue + " · " + timing.hint)
+            ScrollView {
+                VStack(spacing: 16) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack { streakBadge; Spacer(); pauseButton }
+                        VStack(spacing: 8) { streakBadge; pauseButton }
+                    }
+                    Text(physics.altitude.isFinite ? String(format: "%.0f m", physics.altitude) : "— m")
+                        .font(.system(.largeTitle, design: .monospaced, weight: .thin))
+                        .accessibilityLabel("現在の高度")
+                        .accessibilityValue(physics.altitude.isFinite ? String(format: "%.0f メートル", physics.altitude) : "不明")
+                    Text(paused ? "一時停止中" : message)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+
+                    Text("このステージの目標: 10 km").font(.caption)
+                    ProgressView(value: JumpProgress(bestHeight: run.maxHeight).goalFraction)
+                        .tint(.black)
+                        .accessibilityLabel("このプレイの目標への進捗")
+                    if physics.hasEscapedGravity {
+                        Text("脱出速度に到達（モデル内）")
                             .font(.caption.bold())
-                        ProgressView(value: Double(trampolineSink) / 100)
-                            .tint(.black)
-                            .accessibilityLabel("タイミング")
-                            .accessibilityValue(timing.rawValue)
-                        Button("ジャンプ") { handleTap() }
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .disabled(paused || scenePhase != .active)
-                            .accessibilityHint("タイミングゲージを見て押す")
+                            .foregroundStyle(.yellow)
+                            .padding(8)
+                            .background(.black, in: RoundedRectangle(cornerRadius: 8))
                     }
-                    .padding()
-                } else {
-                    if let timingFeedback {
-                        Text("判定: " + timingFeedback.rawValue).font(.caption.bold())
-                    }
-                    Button("ジャンプ（受付終了）") {}
+                    playfield
+                        .frame(height: CGFloat(JumpPlayfieldLayout.panelHeight(availableHeight: Double(geometry.size.height))))
+                }
+                .padding(16)
+                .frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 8) {
+                    timingControls
+                    Button("終了して記録を見る") { finish(.endedByPlayer) }
                         .buttonStyle(.bordered)
                         .controlSize(.large)
-                        .disabled(true)
+                        .disabled(!run.isActive)
                 }
-                Button("終了して記録を見る") { finish(.endedByPlayer) }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.bottom, 24)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+                .background(.white)
             }
-            .padding(.top, 50)
-            
-            // トランポリン
-            Canvas { context, size in
-                var path = Path()
-                path.move(to: CGPoint(x: 50, y: trampolineY))
-                path.addQuadCurve(
-                    to: CGPoint(x: size.width - 50, y: trampolineY),
-                    control: CGPoint(x: size.width / 2, y: trampolineY + trampolineSink)
-                )
-                context.stroke(path, with: .color(.black), lineWidth: 3)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            
-            // 棒人間
-            StickmanView()
-                .position(x: geometry.size.width / 2, y: trampolineY - 30 - min(max(stickmanY, 0), trampolineY * 0.8))
-                .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-        }
-        .overlay(alignment: .topTrailing) {
-            Button(paused ? "再開" : "一時停止") {
-                paused.toggle()
-                if paused { stopTimer() }
-                else if scenePhase == .active { startTimer() }
-            }
-            .disabled(!run.isActive)
-            .buttonStyle(.bordered)
-            .padding()
+            .background(Color.white.ignoresSafeArea())
         }
         .onAppear {
             if run.start() {
                 physics.resetRun()
-                paused = false
+                paused = scenePhase != .active
                 timingFeedback = nil
                 stickmanY = 0
                 trampolineSink = 0
@@ -140,12 +86,80 @@ struct JumponGameView: View {
             if scenePhase == .active { startTimer() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { startTimer() }
-            else { stopTimer() }
+            if phase != .active {
+                paused = true
+                stopTimer()
+            }
+            // Returning to the app never resumes the timing gauge without input.
         }
         .onDisappear {
             stopTimer()
             run.cancel()
+        }
+    }
+
+    private var streakBadge: some View {
+        StreakBadgeView(streak: streakManager.displayedCount,
+                        temperature: streakManager.temperature, glowColor: streakManager.glowColor)
+    }
+
+    private var pauseButton: some View {
+        Button(paused ? "再開" : "一時停止") {
+            paused.toggle()
+            if paused { stopTimer() }
+            else if scenePhase == .active { startTimer() }
+        }
+        .disabled(!run.isActive || scenePhase != .active)
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+    }
+
+    private var playfield: some View {
+        GeometryReader { geometry in
+            let groundY = CGFloat(JumpPlayfieldLayout.groundY(panelHeight: Double(geometry.size.height)))
+            let sink = CGFloat(JumpPlayfieldLayout.displaySink(rawSink: Double(trampolineSink), panelHeight: Double(geometry.size.height)))
+            let lift = min(max(stickmanY, 0), max(0, groundY - 55))
+            ZStack {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color.black.opacity(0.025))
+                Canvas { context, size in
+                    let margin = min(40, size.width * 0.15)
+                    var path = Path()
+                    path.move(to: CGPoint(x: margin, y: groundY))
+                    path.addQuadCurve(to: CGPoint(x: size.width - margin, y: groundY),
+                                      control: CGPoint(x: size.width / 2, y: groundY + sink))
+                    context.stroke(path, with: .color(.black), lineWidth: 3)
+                }
+                StickmanView()
+                    .position(x: geometry.size.width / 2, y: groundY + sink * 0.5 - 27.5 - lift)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var timingControls: some View {
+        VStack(spacing: 8) {
+            if run.canJump {
+                let timing = TapTiming.grade(fill: Double(trampolineSink))
+                Text(paused ? "再開してからジャンプ" : timing.rawValue + " · " + timing.hint)
+                    .font(.body.bold())
+                ProgressView(value: Double(trampolineSink) / 100)
+                    .tint(.black)
+                    .accessibilityLabel("タイミング")
+                    .accessibilityValue(timing.rawValue)
+            } else if let timingFeedback {
+                Text("判定: " + timingFeedback.rawValue).font(.body.bold())
+            }
+            Button(action: handleTap) {
+                Text(run.canJump ? "ジャンプ" : "ジャンプ（受付終了）")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!run.canJump || paused || scenePhase != .active)
+                .accessibilityHint("タイミングゲージを見て押す")
         }
     }
 

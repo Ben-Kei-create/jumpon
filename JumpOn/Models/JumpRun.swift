@@ -202,3 +202,20 @@ struct StreakProgress {
         return days <= 1 || (days == 2 && grace) ? max(0, count) : 0
     }
 }
+
+/// Presentation-only dimensions. No simulation values are changed.
+struct JumpPlayfieldLayout {
+    static func panelHeight(availableHeight: Double) -> Double {
+        guard availableHeight.isFinite else { return 150 }
+        return min(320, max(150, availableHeight * 0.34))
+    }
+
+    static func groundY(panelHeight: Double) -> Double {
+        max(85, panelHeight * 0.73)
+    }
+
+    static func displaySink(rawSink: Double, panelHeight: Double) -> Double {
+        guard rawSink.isFinite, panelHeight.isFinite else { return 0 }
+        return min(max(rawSink, 0), max(0, (panelHeight - groundY(panelHeight: panelHeight) - 4) * 2))
+    }
+}

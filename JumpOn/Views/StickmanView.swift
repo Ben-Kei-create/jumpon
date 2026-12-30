@@ -2,7 +2,6 @@ import SwiftUI
 
 /// 棒人間ビュー - シュールな無表情の浮遊キャラクター
 struct StickmanView: View {
-    @State private var isFloating = false
     
     var body: some View {
         Canvas { context, size in
@@ -47,14 +46,6 @@ struct StickmanView: View {
             context.stroke(legPath, with: .color(.black), lineWidth: lineWidth)
         }
         .frame(width: 40, height: 55)
-        .offset(y: isFloating ? -3 : 3)
-        .animation(
-            .easeInOut(duration: 1.5).repeatForever(autoreverses: true),
-            value: isFloating
-        )
-        .onAppear {
-            isFloating = true
-        }
     }
 }
 
