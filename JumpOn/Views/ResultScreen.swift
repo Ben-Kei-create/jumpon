@@ -91,6 +91,13 @@ struct ResultScreen: View {
                         .padding(.horizontal, 40)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    ShareLink(item: JumpRun.Result(maxHeight: height, reachedEscapeSpeed: reachedEscapeSpeed,
+                                                    outcome: outcome, timing: timing).shareText) {
+                        Label("今回の結果を共有", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("result.share")
+
                     // ボタン群
                     VStack(spacing: 16) {
                         Button(action: onRetry) {

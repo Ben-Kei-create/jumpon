@@ -34,6 +34,11 @@ final class JumpOnUITests: XCTestCase {
         add(play)
         app.buttons["play.finish"].tap()
         XCTAssertTrue(app.staticTexts["result.outcome"].waitForExistence(timeout: 10))
+        let resultScreenshot = XCTAttachment(screenshot: app.screenshot())
+        resultScreenshot.name = "result-screen"
+        resultScreenshot.lifetime = .keepAlways
+        add(resultScreenshot)
+        XCTAssertTrue(app.buttons["result.share"].exists)
         app.buttons["result.retry"].tap()
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         // Exercise the real jump button; timing is not fixed, so any outcome is acceptable.
@@ -73,6 +78,8 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
         XCTAssertEqual(feedback.label, "正解！")
         XCTAssertFalse(answer.isEnabled)
+        let progress = app.staticTexts["science.progress"]
+        XCTAssertEqual(progress.label, "回答済み：1 / 4 問")
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "science-review"
         screenshot.lifetime = .keepAlways

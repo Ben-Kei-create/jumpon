@@ -189,6 +189,19 @@ struct JumpRunChecks {
         precondition(MapNode.nextMilestone(after: 332.9)?.remainingMeters(after: 332.9) == 1)
         precondition(MapNode.nextMilestone(after: 333)?.remainingMeters(after: 333) == 3443)
         precondition(MapNode.sampleNodes.last?.remainingMeters(after: 100) == nil)
+        let unit = ScienceQuestion.questions[0]
+        var visualReview = ScienceReview()
+        precondition(visualReview.progress == 0)
+        precondition(visualReview.choiceState(question: unit, choice: 0) == .available)
+        precondition(visualReview.answer(questionID: unit.id, choice: 0))
+        precondition(visualReview.answeredCount == 1 && visualReview.progress == 0.25)
+        precondition(visualReview.choiceState(question: unit, choice: 0) == .selectedIncorrect)
+        precondition(visualReview.choiceState(question: unit, choice: 1) == .other)
+        precondition(visualReview.choiceState(question: unit, choice: 2) == .correct)
+        let share = JumpRun.Result(maxHeight: 333, reachedEscapeSpeed: false, outcome: .landed, timing: .good).shareText
+        precondition(share.contains("JumpOn") && share.contains("333 m") && share.contains("GOOD"))
+        let legacyShare = JumpRun.Result(maxHeight: .nan, reachedEscapeSpeed: false, outcome: .endedByPlayer).shareText
+        precondition(legacyShare.contains("0 m") && !legacyShare.contains("判定"))
         print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout, history summary and science review checks passed")
     }
 }

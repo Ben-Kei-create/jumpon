@@ -130,7 +130,19 @@ struct ScienceReview {
     var score: Int {
         ScienceQuestion.questions.filter { answers[$0.id] == $0.correctIndex }.count
     }
-    var complete: Bool { answers.count == ScienceQuestion.questions.count }
+    var answeredCount: Int { answers.count }
+    var progress: Double { Double(answeredCount) / Double(ScienceQuestion.questions.count) }
+    var complete: Bool { answeredCount == ScienceQuestion.questions.count }
+
+    enum ChoiceState: Equatable {
+        case available, correct, selectedIncorrect, other
+    }
+
+    func choiceState(question: ScienceQuestion, choice: Int) -> ChoiceState {
+        guard let selected = answers[question.id] else { return .available }
+        if choice == question.correctIndex { return .correct }
+        return choice == selected ? .selectedIncorrect : .other
+    }
 
     @discardableResult
     mutating func answer(questionID: String, choice: Int) -> Bool {

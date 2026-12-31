@@ -21,6 +21,15 @@ struct JumpRun {
         let outcome: Outcome
         let timing: TapTiming?
 
+        /// Explicitly shared current game result only; no personal or historical data.
+        var shareText: String {
+            let height = JumpProgress(bestHeight: maxHeight).bestHeight
+            var lines = ["JumpOn", "ゲーム内最高高度：\(String(format: "%.0f", height)) m",
+                         "結果：\(outcome.label)"]
+            if let timing { lines.append("判定：\(timing.rawValue)") }
+            return lines.joined(separator: "\n")
+        }
+
         init(maxHeight: Double, reachedEscapeSpeed: Bool, outcome: Outcome, timing: TapTiming? = nil) {
             self.maxHeight = maxHeight
             self.reachedEscapeSpeed = reachedEscapeSpeed

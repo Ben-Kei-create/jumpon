@@ -196,29 +196,36 @@ struct ScienceReviewView: View {
         VStack(alignment: .leading, spacing: 24) {
             Text("科学のミニクイズ").font(.title3.bold())
             Text("4問・記録には反映されません。")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.black.opacity(0.75))
+            Text("回答済み：\(review.answeredCount) / \(ScienceQuestion.questions.count) 問")
+                .font(.subheadline.weight(.medium))
+                .accessibilityIdentifier("science.progress")
+            ProgressView(value: review.progress)
+                .tint(.black)
+                .accessibilityLabel("回答済みの問題数")
 
             ForEach(Array(ScienceQuestion.questions.enumerated()), id: \.element.id) { index, question in
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Q\(index + 1). \(question.prompt)").font(.headline)
                     ForEach(question.choices.indices, id: \.self) { choice in
+                        let state = review.choiceState(question: question, choice: choice)
                         Button {
                             review.answer(questionID: question.id, choice: choice)
                         } label: {
                             HStack {
                                 Text(question.choices[choice])
                                 Spacer()
-                                if review.answers[question.id] != nil && choice == question.correctIndex {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .accessibilityLabel("正解")
-                                } else if review.answers[question.id] == choice {
-                                    Image(systemName: "xmark.circle")
-                                        .accessibilityLabel("選択した不正解")
+                                if state == .correct {
+                                    Label("正解", systemImage: "checkmark.circle.fill")
+                                        .font(.caption.bold())
+                                } else if state == .selectedIncorrect {
+                                    Label("不正解", systemImage: "xmark.circle")
+                                        .font(.caption.bold())
                                 }
                             }
                             .frame(minHeight: 44)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(ScienceChoiceStyle(state: state))
                         .accessibilityIdentifier("science.choice.\(question.id).\(choice)")
                         .disabled(review.answers[question.id] != nil)
                     }
@@ -239,5 +246,26 @@ struct ScienceReviewView: View {
         }
         .padding()
         .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// Keep answers legible even after the button becomes disabled.
+private struct ScienceChoiceStyle: ButtonStyle {
+    let state: ScienceReview.ChoiceState
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(state == .correct ? Color.white : Color.black)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(state == .correct ? Color.black : Color.white)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10)
+                    .strokeBorder(Color.black.opacity(state == .selectedIncorrect ? 1 : 0.3),
+                                  lineWidth: state == .selectedIncorrect ? 2 : 1)
+            )
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
