@@ -98,6 +98,7 @@ struct RootView: View {
         }
         .sheet(isPresented: $showHelp) { JumpHelpView() }
         .sheet(isPresented: $showHistory) { JumpHistoryView(history: history) }
+        .tint(.black)
         .preferredColorScheme(.light)
     }
 

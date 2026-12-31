@@ -61,6 +61,7 @@ struct JumponGameView: View {
                 VStack(spacing: 8) {
                     timingControls
                     Button("終了して記録を見る") { finish(.endedByPlayer) }
+                        .accessibilityIdentifier("play.finish")
                         .buttonStyle(.bordered)
                         .controlSize(.large)
                         .disabled(!run.isActive)
@@ -109,6 +110,7 @@ struct JumponGameView: View {
             if paused { stopTimer() }
             else if scenePhase == .active { startTimer() }
         }
+        .accessibilityIdentifier("play.pause")
         .disabled(!run.isActive || scenePhase != .active)
         .buttonStyle(.bordered)
         .controlSize(.large)
@@ -158,6 +160,7 @@ struct JumponGameView: View {
             }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+                .accessibilityIdentifier("play.jump")
                 .disabled(!run.canJump || paused || scenePhase != .active)
                 .accessibilityHint("タイミングゲージを見て押す")
         }

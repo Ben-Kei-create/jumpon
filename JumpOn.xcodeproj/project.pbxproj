@@ -6,6 +6,14 @@
 	objectVersion = 56;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		BA0000000000000000000001 = {isa = PBXContainerItemProxy; containerPortal = AA0000000000000000000001; proxyType = 1; remoteGlobalIDString = A60000000000000000000001; remoteInfo = JumpOn; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		B90000000000000000000001 = {isa = PBXTargetDependency; target = A60000000000000000000001; targetProxy = BA0000000000000000000001; };
+/* End PBXTargetDependency section */
+
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* JumpOnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* JumpOnApp.swift */; };
 		A10000000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* ContentView.swift */; };
@@ -35,6 +43,7 @@
 		A10000000000000000000026 /* StreakBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000026 /* StreakBadgeView.swift */; };
 		A10000000000000000000027 /* JumpRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000027 /* JumpRun.swift */; };
 		A10000000000000000000028 /* Stages.json in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000028 /* Stages.json */; };
+		B10000000000000000000001 /* JumpOnUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -67,6 +76,8 @@
 		A30000000000000000000001 /* JumpOn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JumpOn.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000027 /* JumpRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JumpRun.swift; sourceTree = "<group>"; };
 		A20000000000000000000028 /* Stages.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Stages.json; sourceTree = "<group>"; };
+		B20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITests/JumpOnUITests.swift; sourceTree = "<group>"; };
+		B30000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JumpOnUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -77,6 +88,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B40000000000000000000001 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -85,6 +97,7 @@
 			children = (
 				A50000000000000000000002 /* JumpOn */,
 				A50000000000000000000003 /* Products */,
+				B20000000000000000000001 /* JumpOnUITests.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -106,6 +119,7 @@
 			isa = PBXGroup;
 			children = (
 				A30000000000000000000001 /* JumpOn.app */,
+				B30000000000000000000001 /* JumpOnUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -175,6 +189,17 @@
 			productReference = A30000000000000000000001 /* JumpOn.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B60000000000000000000001 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B70000000000000000000001;
+			buildPhases = (B80000000000000000000001, B40000000000000000000001);
+			buildRules = ();
+			dependencies = (B90000000000000000000001);
+			name = JumpOnUITests;
+			productName = JumpOnUITests;
+			productReference = B30000000000000000000001;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -185,6 +210,7 @@
 				LastSwiftUpdateCheck = 1500;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
+					B60000000000000000000001 = { CreatedOnToolsVersion = 16.0; TestTargetID = A60000000000000000000001; };
 					A60000000000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 					};
@@ -205,6 +231,7 @@
 			projectRoot = "";
 			targets = (
 				A60000000000000000000001 /* JumpOn */,
+				B60000000000000000000001 /* JumpOnUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -255,6 +282,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B80000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B10000000000000000000001); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -441,6 +469,8 @@
 			};
 			name = Release;
 		};
+		BD0000000000000000000001 = {isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = "com.fumiaki.jumpon-.uitests"; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = JumpOn; SWIFT_VERSION = 5.0; }; name = Debug; };
+		BD0000000000000000000002 = {isa = XCBuildConfiguration; buildSettings = { GENERATE_INFOPLIST_FILE = YES; CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = "com.fumiaki.jumpon-.uitests"; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; TARGETED_DEVICE_FAMILY = "1,2"; TEST_TARGET_NAME = JumpOn; SWIFT_VERSION = 5.0; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -462,6 +492,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B70000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (BD0000000000000000000001, BD0000000000000000000002); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = AA0000000000000000000001 /* Project object */;

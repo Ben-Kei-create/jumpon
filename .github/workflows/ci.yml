@@ -18,3 +18,13 @@ jobs:
         with:
           name: jumpon-launch-screen
           path: ${{ runner.temp }}/jumpon-launch.png
+      - name: Simulator interaction test
+        run: |
+          device="$(bash scripts/smoke-simulator.sh --device-only)"
+          xcodebuild -project JumpOn.xcodeproj -scheme JumpOn -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath /tmp/jumpon-derived -parallel-testing-enabled NO -resultBundlePath "${RUNNER_TEMP}/jumpon-ui.xcresult" CODE_SIGNING_ALLOWED=NO test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jumpon-ui-result
+          path: ${{ runner.temp }}/jumpon-ui.xcresult
+          if-no-files-found: ignore

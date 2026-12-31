@@ -36,7 +36,7 @@ struct SkyMapView: View {
                 // マップエリア（縦スクロール）
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        mapContent.padding(.vertical, 60)
+                        mapContent.padding(.vertical, 28)
                     }
                     .onAppear {
                         // 現在地にスクロール
@@ -48,11 +48,12 @@ struct SkyMapView: View {
                 
                 // 「飛ぶ」ボタン
                 HStack {
-                    Button("遊び方", action: onHelp)
-                    Button("観測所", action: onObservatory)
-                    Button("記録", action: onHistory)
+                    Button("遊び方", action: onHelp).accessibilityIdentifier("home.help")
+                    Button("観測所", action: onObservatory).accessibilityIdentifier("home.observatory")
+                    Button("記録", action: onHistory).accessibilityIdentifier("home.history")
                 }
                 .buttonStyle(.bordered)
+                .tint(.black)
                 .controlSize(.large)
                 .padding(.bottom, 8)
                 jumpButton
@@ -99,8 +100,8 @@ struct SkyMapView: View {
                     
                     // 最後のノード以外は点線を表示
                     if index > 0 {
-                        DottedLineView(height: 80)
-                            .padding(.vertical, 20)
+                        DottedLineView(height: 38)
+                            .padding(.vertical, 10)
                     }
                 }
             }
@@ -120,6 +121,7 @@ struct SkyMapView: View {
                         .stroke(Color.black, lineWidth: 1)
                 )
         }
+        .accessibilityIdentifier("home.start")
         .padding(.horizontal, 40)
         .padding(.bottom, 20)
     }
@@ -224,6 +226,7 @@ struct JumpHistoryView: View {
             List {
                 Section("保存中の記録（直近50回まで）") {
                     Text("今日の記録：\(history.count(on: Date())) 回")
+                        .accessibilityIdentifier("history.todayCount")
                     if let height = history.bestSavedHeight {
                         Text("保存分の最高高度：\(String(format: "%.0f m", height))")
                     }

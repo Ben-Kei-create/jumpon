@@ -14,6 +14,10 @@ for runtime in sorted(devices, key=lambda x: tuple(map(int, re.findall(r"\d+", x
             sys.exit(0)
 raise SystemExit("No available iPhone simulator")
 ')"
+if [[ "${1:-}" == "--device-only" ]]; then
+  printf "%s\n" "$device"
+  exit 0
+fi
 app="$1"
 test -d "$app"
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")"

@@ -31,7 +31,7 @@ struct ResultScreen: View {
                             .foregroundColor(.black.opacity(0.6))
                     }
 
-                    Text(outcome.label).font(.headline)
+                    Text(outcome.label).font(.headline).accessibilityIdentifier("result.outcome")
                     if let next = MapNode.nextMilestone(after: max(height, bestHeight)) {
                         Text("次の到達点：\(next.name)（\(formatHeight(Double(next.altitude)))）")
                             .font(.headline)
@@ -103,11 +103,14 @@ struct ResultScreen: View {
                                 )
                         }
 
+                        .accessibilityIdentifier("result.retry")
+
                         Button(action: onMap) {
                             Text("マップへ戻る")
                                 .font(.system(size: 12, weight: .light))
                                 .foregroundColor(.black.opacity(0.6))
                         }
+                        .accessibilityIdentifier("result.map")
                     }
                     .foregroundColor(.black)
                     .padding(.bottom, 24)
