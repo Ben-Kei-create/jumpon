@@ -95,10 +95,13 @@ enum TapTiming: String, Codable, Equatable {
         return 100 * (1 - abs(2 * cycle - 1))
     }
 
+    static let goodThreshold = 20.0
+    static let perfectThreshold = 80.0
+
     static func grade(fill: Double) -> Self {
         guard fill.isFinite else { return .miss }
-        if fill > 80 { return .perfect }
-        if fill > 20 { return .good }
+        if fill > perfectThreshold { return .perfect }
+        if fill > goodThreshold { return .good }
         return .miss
     }
 
@@ -116,6 +119,19 @@ enum TapTiming: String, Codable, Equatable {
         case .good: return "もう少しでパーフェクト"
         case .perfect: return "今！"
         }
+    }
+}
+
+/// Slower non-scoring practice only; the normal game's gauge remains unchanged.
+enum TimingPracticePace: String, CaseIterable {
+    case normal = "通常（2秒）"
+    case slow = "ゆっくり（4秒）"
+
+    var period: Double { self == .normal ? 2 : 4 }
+
+    func fill(elapsed: Double) -> Double {
+        guard elapsed.isFinite, elapsed >= 0 else { return 0 }
+        return TapTiming.gaugeFill(phase: elapsed / period)
     }
 }
 

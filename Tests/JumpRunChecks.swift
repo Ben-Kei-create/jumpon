@@ -224,6 +224,14 @@ struct JumpRunChecks {
         let cleared = try! JSONDecoder().decode(JumpHistory.self, from: JSONEncoder().encode(summary))
         precondition(cleared.entries.isEmpty)
         precondition(previous.bestHeight == 400 && collection.discoveredCount(in: Landmark.playableLandmarks) == 2)
+        precondition(TimingPracticePace.normal.period == 2 && TimingPracticePace.slow.period == 4)
+        precondition(TimingPracticePace.normal.fill(elapsed: 1) == 100)
+        precondition(TimingPracticePace.slow.fill(elapsed: 1) == 50)
+        precondition(TimingPracticePace.slow.fill(elapsed: 2) == 100)
+        precondition(TimingPracticePace.slow.fill(elapsed: 4) == 0)
+        precondition(TimingPracticePace.slow.fill(elapsed: .nan) == 0)
+        precondition(TapTiming.grade(fill: TapTiming.goodThreshold) == .miss)
+        precondition(TapTiming.grade(fill: TapTiming.perfectThreshold) == .good)
         print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout, history summary and science review checks passed")
     }
 }

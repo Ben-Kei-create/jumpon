@@ -158,6 +158,7 @@ struct JumpHelpView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("jumpon_timing_haptics_v1") private var hapticsEnabled = true
     @State private var practiceStart: Date?
+    @State private var pace: TimingPracticePace = .normal
     @State private var practiceResult: TapTiming?
     @State private var fill = 10.0
     @State private var selected: TapTiming?
@@ -173,7 +174,7 @@ struct JumpHelpView: View {
                         .accessibilityLabel("練習ゲージ")
                         .accessibilityValue("\(Int(fill))%")
                         .onChange(of: fill) { _, _ in selected = nil }
-                    ProgressView(value: fill / 100)
+                    TimingGaugeView(fill: fill)
                     Text(TapTiming.grade(fill: fill).rawValue + " · " + TapTiming.grade(fill: fill).hint)
                     Button("判定を試す") { selected = TapTiming.grade(fill: fill) }
                         .buttonStyle(.borderedProminent)
@@ -183,22 +184,34 @@ struct JumpHelpView: View {
                     Divider()
                     Text("タイミング練習").font(.headline)
                     Text("動くゲージで判定を試せます。記録や図鑑は更新されません。")
+                    Picker("練習の速度", selection: $pace) {
+                        ForEach(TimingPracticePace.allCases, id: \.self) { option in
+                            Text(option.rawValue).tag(option)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("practice.pace")
+                    .disabled(practiceStart != nil)
+                    Text("ゆっくり設定は練習専用です。通常プレイの判定や記録は変わりません。")
+                        .font(.caption)
                     if let start = practiceStart {
                         TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
-                            let value = TapTiming.gaugeFill(phase: max(0, context.date.timeIntervalSince(start)) / 2)
+                            let value = pace.fill(elapsed: max(0, context.date.timeIntervalSince(start)))
                             let grade = TapTiming.grade(fill: value)
-                            ProgressView(value: value / 100)
+                            TimingGaugeView(fill: value)
                             Text(grade.rawValue + " · " + grade.hint)
                             Button("タップ") {
                                 practiceResult = grade
                                 practiceStart = nil
                             }
                             .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("practice.tap")
                         }
                         Button("練習を中断") { practiceStart = nil }
                     } else {
                         if let practiceResult {
                             Text("練習判定: " + practiceResult.rawValue).font(.headline)
+                                .accessibilityIdentifier("practice.result")
                             Text(practiceResult.resultHint)
                         }
                         Button("練習を始める") {
@@ -206,6 +219,7 @@ struct JumpHelpView: View {
                             practiceStart = Date()
                         }
                         .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("practice.start")
                     }
                     Toggle("ゲーム判定の振動", isOn: $hapticsEnabled)
                     Text("実際の運動を再現するシミュレーションではなく、タイミングで遊ぶゲームです。")
@@ -288,5 +302,36 @@ struct JumpHistoryView: View {
                 }
             }
         }
+    }
+}
+
+/// Shared display only: threshold ticks use the same constants as the game's grade.
+struct TimingGaugeView: View {
+    let fill: Double
+    private var bounded: Double { fill.isFinite ? min(max(fill, 0), 100) : 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.black.opacity(0.14))
+                    Capsule().fill(.black).frame(width: geometry.size.width * bounded / 100)
+                    ForEach([TapTiming.goodThreshold, TapTiming.perfectThreshold], id: \.self) { threshold in
+                        Rectangle().fill(.white)
+                            .frame(width: 3, height: 12)
+                            .overlay(Rectangle().strokeBorder(.black, lineWidth: 1))
+                            .offset(x: geometry.size.width * threshold / 100 - 1.5)
+                    }
+                }
+            }
+            .frame(height: 12)
+            Text("PERFECT：80%を超えた位置")
+                .font(.caption2)
+                .foregroundStyle(.black.opacity(0.75))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("タイミング")
+        .accessibilityValue("\(Int(bounded.rounded(.down))) パーセント、" + TapTiming.grade(fill: bounded).rawValue)
+        .accessibilityHint("パーフェクトは80パーセントを超えた位置")
     }
 }

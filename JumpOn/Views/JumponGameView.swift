@@ -153,10 +153,7 @@ struct JumponGameView: View {
                 let timing = TapTiming.grade(fill: Double(trampolineSink))
                 Text(paused ? "再開してからジャンプ" : timing.rawValue + " · " + timing.hint)
                     .font(.body.bold())
-                ProgressView(value: Double(trampolineSink) / 100)
-                    .tint(.black)
-                    .accessibilityLabel("タイミング")
-                    .accessibilityValue(timing.rawValue)
+                TimingGaugeView(fill: Double(trampolineSink))
             } else if let timingFeedback {
                 Text("判定: " + timingFeedback.rawValue).font(.body.bold())
             }

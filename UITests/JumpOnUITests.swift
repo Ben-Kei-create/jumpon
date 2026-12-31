@@ -98,4 +98,44 @@ final class JumpOnUITests: XCTestCase {
         app.buttons["閉じる"].tap()
         XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 10))
     }
+
+    @MainActor
+    func testSlowPracticeDoesNotChangeHistory() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let history = app.buttons["home.history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        let count = app.staticTexts["history.todayCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        let before = count.label
+        app.buttons["閉じる"].tap()
+
+        let help = app.buttons["home.help"]
+        XCTAssertTrue(help.waitForExistence(timeout: 10))
+        help.tap()
+        let slow = app.buttons["ゆっくり（4秒）"]
+        for _ in 0..<3 where !slow.isHittable { app.swipeUp() }
+        XCTAssertTrue(slow.waitForExistence(timeout: 10))
+        slow.tap()
+        let start = app.buttons["practice.start"]
+        for _ in 0..<3 where !start.isHittable { app.swipeUp() }
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        let tap = app.buttons["practice.tap"]
+        for _ in 0..<3 where !tap.isHittable { app.swipeUp() }
+        XCTAssertTrue(tap.waitForExistence(timeout: 10))
+        tap.tap()
+        XCTAssertTrue(app.staticTexts["practice.result"].waitForExistence(timeout: 10))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "practice-screen"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, before)
+    }
 }
