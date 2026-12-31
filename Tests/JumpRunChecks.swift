@@ -202,6 +202,13 @@ struct JumpRunChecks {
         precondition(share.contains("JumpOn") && share.contains("333 m") && share.contains("GOOD"))
         let legacyShare = JumpRun.Result(maxHeight: .nan, reachedEscapeSpeed: false, outcome: .endedByPlayer).shareText
         precondition(legacyShare.contains("0 m") && !legacyShare.contains("判定"))
+        precondition(JumpProgress.heightLabel(332.99) == "332 m")
+        precondition(JumpProgress.heightLabel(9999.99) == "9999 m")
+        precondition(JumpProgress.heightLabel(10_000) == "10000 m")
+        precondition(JumpProgress.heightLabel(.nan) == "0 m")
+        precondition(JumpProgress.heightLabel(-1) == "0 m")
+        let nearShare = JumpRun.Result(maxHeight: 332.99, reachedEscapeSpeed: false, outcome: .landed).shareText
+        precondition(nearShare.contains("332 m") && !nearShare.contains("333 m"))
         print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout, history summary and science review checks passed")
     }
 }

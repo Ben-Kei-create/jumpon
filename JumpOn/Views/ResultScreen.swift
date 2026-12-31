@@ -24,22 +24,36 @@ struct ResultScreen: View {
 
                     // 到達高度
                     VStack(spacing: 8) {
-                        Text(formatHeight(height))
-                            .font(.system(size: 60, weight: .thin, design: .monospaced))
-                        Text(label)
-                            .font(.system(size: 12, weight: .light))
-                            .foregroundColor(.black.opacity(0.6))
+                        Text("今回の最高高度").font(.subheadline)
+                        Text(JumpProgress.heightLabel(height))
+                            .font(.system(.largeTitle, design: .monospaced, weight: .medium))
+                            .accessibilityIdentifier("result.height")
+                        Text("高度帯： " + label)
+                            .font(.caption)
+                            .foregroundColor(.black.opacity(0.75))
                     }
 
                     Text(outcome.label).font(.headline).accessibilityIdentifier("result.outcome")
-                    if let next = MapNode.nextMilestone(after: max(height, bestHeight)) {
-                        Text("次の到達点：\(next.name)（\(formatHeight(Double(next.altitude)))）")
+                    if let next = MapNode.nextMilestone(after: max(height, bestHeight)),
+                       let remaining = next.remainingMeters(after: max(height, bestHeight)) {
+                        Text("次の到達点：\(next.name)まで \(remaining) m")
                             .font(.headline)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
                     } else {
                         Text("このステージの到達点をすべて達成").font(.headline)
                     }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("今回の目標達成率").font(.caption)
+                        ProgressView(value: JumpProgress(bestHeight: height).goalFraction)
+                            .tint(.black)
+                            .accessibilityLabel("今回の目標達成率")
+                        Text("自己ベスト： " + JumpProgress.heightLabel(max(height, bestHeight)))
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .padding()
+                    .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+                    .padding(.horizontal, 24)
                     if let timing {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("判定: " + timing.rawValue).font(.headline)
@@ -91,59 +105,51 @@ struct ResultScreen: View {
                         .padding(.horizontal, 40)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    ShareLink(item: JumpRun.Result(maxHeight: height, reachedEscapeSpeed: reachedEscapeSpeed,
-                                                    outcome: outcome, timing: timing).shareText) {
-                        Label("今回の結果を共有", systemImage: "square.and.arrow.up")
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("result.share")
-
-                    // ボタン群
-                    VStack(spacing: 16) {
-                        Button(action: onRetry) {
-                            Text("もう一回")
-                                .font(.system(size: 18, weight: .thin))
-                                .frame(width: 200, height: 50)
-                                .overlay(
-                                    Rectangle()
-                                        .stroke(Color.black, lineWidth: 1)
-                                )
-                        }
-
-                        .accessibilityIdentifier("result.retry")
-
-                        Button(action: onMap) {
-                            Text("マップへ戻る")
-                                .font(.system(size: 12, weight: .light))
-                                .foregroundColor(.black.opacity(0.6))
-                        }
-                        .accessibilityIdentifier("result.map")
-                    }
-                    .foregroundColor(.black)
-                    .padding(.bottom, 24)
                 }
-                .padding(.top, 24)
+                .padding(.vertical, 24)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 10) {
+                    Button(action: onRetry) {
+                        Text("もう一回")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("result.retry")
+                    ViewThatFits(in: .horizontal) {
+                        HStack { mapButton; shareButton }
+                        VStack(spacing: 8) { mapButton; shareButton }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: 540)
+                .frame(maxWidth: .infinity)
+                .background(.white)
             }
         }
     }
 
-    func formatHeight(_ h: Double) -> String {
-        if h >= 9_460_730_472_580_800 { // 1光年
-            let ly = h / 9_460_730_472_580_800
-            return String(format: "%.2f 光年", ly)
-        } else if h >= 149_597_870_700 { // 1AU
-            let au = h / 149_597_870_700
-            return String(format: "%.2f AU", au)
-        } else if h >= 1_000_000 { // 1000km
-            let km = h / 1000
-            return String(format: "%.0f km", km)
-        } else if h >= 1000 {
-            let km = h / 1000
-            return String(format: "%.1f km", km)
-        } else {
-            return String(format: "%.0f m", h)
+    private var mapButton: some View {
+        Button(action: onMap) {
+            Text("マップへ戻る")
+                .frame(minHeight: 44)
         }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("result.map")
     }
+
+    private var shareButton: some View {
+        ShareLink(item: JumpRun.Result(maxHeight: height, reachedEscapeSpeed: reachedEscapeSpeed,
+                                       outcome: outcome, timing: timing).shareText) {
+            Label("今回の結果を共有", systemImage: "square.and.arrow.up")
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("result.share")
+    }
+
+
 }
 
 #Preview {

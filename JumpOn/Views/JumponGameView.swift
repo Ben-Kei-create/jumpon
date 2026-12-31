@@ -31,10 +31,10 @@ struct JumponGameView: View {
                         HStack { streakBadge; Spacer(); pauseButton }
                         VStack(spacing: 8) { streakBadge; pauseButton }
                     }
-                    Text(physics.altitude.isFinite ? String(format: "%.0f m", physics.altitude) : "— m")
+                    Text(physics.altitude.isFinite ? JumpProgress.heightLabel(physics.altitude) : "— m")
                         .font(.system(.largeTitle, design: .monospaced, weight: .thin))
                         .accessibilityLabel("現在の高度")
-                        .accessibilityValue(physics.altitude.isFinite ? String(format: "%.0f メートル", physics.altitude) : "不明")
+                        .accessibilityValue(physics.altitude.isFinite ? JumpProgress.heightLabel(physics.altitude) : "不明")
                     Text(paused ? "一時停止中" : message)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

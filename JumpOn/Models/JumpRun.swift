@@ -23,8 +23,7 @@ struct JumpRun {
 
         /// Explicitly shared current game result only; no personal or historical data.
         var shareText: String {
-            let height = JumpProgress(bestHeight: maxHeight).bestHeight
-            var lines = ["JumpOn", "ゲーム内最高高度：\(String(format: "%.0f", height)) m",
+            var lines = ["JumpOn", "ゲーム内最高高度：\(JumpProgress.heightLabel(maxHeight))",
                          "結果：\(outcome.label)"]
             if let timing { lines.append("判定：\(timing.rawValue)") }
             return lines.joined(separator: "\n")
@@ -123,6 +122,13 @@ enum TapTiming: String, Codable, Equatable {
 /// Keep the best actual result, rejecting invalid data and never lowering a record.
 struct JumpProgress {
     static let stageGoal = 10_000.0
+
+    /// Display whole metres without rounding an unreached threshold upward.
+    static func heightLabel(_ height: Double) -> String {
+        let valid = height.isFinite ? max(0, height) : 0
+        return String(format: "%.0f m", valid.rounded(.down))
+    }
+
     private(set) var bestHeight: Double
 
     init(bestHeight: Double = 0) {

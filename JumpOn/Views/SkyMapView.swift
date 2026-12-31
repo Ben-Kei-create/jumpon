@@ -238,7 +238,7 @@ struct JumpHistoryView: View {
                     Text("今日の記録：\(history.count(on: Date())) 回")
                         .accessibilityIdentifier("history.todayCount")
                     if let height = history.bestSavedHeight {
-                        Text("保存分の最高高度：\(String(format: "%.0f m", height))")
+                        Text("保存分の最高高度：\(JumpProgress.heightLabel(height))")
                     }
                     Text("目標達成：\(history.targetCount) / \(history.entries.count) 回")
                     Text("PERFECT：\(history.perfectCount) / \(history.recordedTimingCount) 判定記録")
@@ -258,7 +258,7 @@ struct JumpHistoryView: View {
                     }
                     ForEach(visible) { entry in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(String(format: "%.0f m", entry.result.maxHeight)).font(.headline)
+                            Text(JumpProgress.heightLabel(entry.result.maxHeight)).font(.headline)
                             Text(entry.result.outcome.label)
                             if let timing = entry.result.timing { Text("判定: " + timing.rawValue) }
                             Text(entry.date.formatted(date: .abbreviated, time: .shortened))

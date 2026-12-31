@@ -38,7 +38,10 @@ final class JumpOnUITests: XCTestCase {
         resultScreenshot.name = "result-screen"
         resultScreenshot.lifetime = .keepAlways
         add(resultScreenshot)
-        XCTAssertTrue(app.buttons["result.share"].exists)
+        XCTAssertTrue(app.buttons["result.share"].isHittable)
+        XCTAssertTrue(app.buttons["result.map"].isHittable)
+        XCTAssertTrue(app.buttons["result.retry"].isHittable)
+        XCTAssertEqual(app.staticTexts["result.height"].label, "0 m")
         app.buttons["result.retry"].tap()
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         // Exercise the real jump button; timing is not fixed, so any outcome is acceptable.
