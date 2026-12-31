@@ -53,4 +53,31 @@ final class JumpOnUITests: XCTestCase {
         // History is capped at 50 entries. Two ended runs contribute at most two more.
         XCTAssertEqual(count(), min(50, initial + 2))
     }
+
+    @MainActor
+    func testScienceReviewIsOptionalAndShowsFeedback() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let observatory = app.buttons["home.observatory"]
+        XCTAssertTrue(observatory.waitForExistence(timeout: 10))
+        observatory.tap()
+        let quiz = app.buttons["observatory.quiz"]
+        XCTAssertTrue(quiz.waitForExistence(timeout: 10))
+        quiz.tap()
+        let answer = app.buttons["science.choice.units.2"]
+        if !answer.isHittable { app.swipeUp() }
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        answer.tap()
+        let feedback = app.staticTexts["science.feedback.units"]
+        XCTAssertTrue(feedback.waitForExistence(timeout: 5))
+        XCTAssertEqual(feedback.label, "正解！")
+        XCTAssertFalse(answer.isEnabled)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "science-review"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 10))
+    }
 }

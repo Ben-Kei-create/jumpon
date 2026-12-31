@@ -17,6 +17,12 @@ struct MapNode: Identifiable {
     let isReached: Bool    // 到達済みか
     let iconType: IconType // アイコン種別
     var isPlayable: Bool { Double(altitude) <= JumpProgress.stageGoal }
+
+    func remainingMeters(after height: Double) -> Int? {
+        guard isPlayable else { return nil }
+        let best = JumpProgress(bestHeight: height).bestHeight
+        return Int(max(0, Double(altitude) - best).rounded(.up))
+    }
     
     init(id: UUID = UUID(), name: String, altitude: Int, isReached: Bool, iconType: IconType) {
         self.id = id

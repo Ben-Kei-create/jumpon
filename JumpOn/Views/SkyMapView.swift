@@ -2,6 +2,7 @@ import SwiftUI
 
 /// 白い虚無のマップ - メインホーム画面
 struct SkyMapView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var bestHeight: Double = 0
     var streakDays: Int = 0
     private var progress: JumpProgress { JumpProgress(bestHeight: bestHeight) }
@@ -27,8 +28,15 @@ struct SkyMapView: View {
                     Text("ステージ目標 10 km").font(.caption.weight(.semibold))
                     ProgressView(value: progress.goalFraction).tint(.black)
                         .accessibilityLabel("ステージ目標への進捗")
-                    Text(progress.goalFraction >= 1 ? "目標達成！" : "次の目標まで " + formatAltitude(Int(max(0, JumpProgress.stageGoal - progress.bestHeight))))
-                        .font(.caption).foregroundStyle(.black.opacity(0.6))
+                    if let next = MapNode.nextMilestone(after: progress.bestHeight),
+                       let remaining = next.remainingMeters(after: progress.bestHeight) {
+                        Text("次の到達点：\(next.name)まで \(remaining) m")
+                            .font(.subheadline.weight(.medium))
+                    } else {
+                        Text("全到達点を達成！").font(.subheadline.bold())
+                    }
+                    Text(progress.goalFraction >= 1 ? "10 kmの目標達成！" : "10 kmまで " + String(format: "%.0f m", (JumpProgress.stageGoal - progress.bestHeight).rounded(.up)))
+                        .font(.caption).foregroundStyle(.black.opacity(0.7))
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 10)
@@ -40,8 +48,10 @@ struct SkyMapView: View {
                     }
                     .onAppear {
                         // 現在地にスクロール
-                        withAnimation {
+                        if reduceMotion {
                             proxy.scrollTo(nodes[currentNodeIndex].id, anchor: .center)
+                        } else {
+                            withAnimation { proxy.scrollTo(nodes[currentNodeIndex].id, anchor: .center) }
                         }
                     }
                 }

@@ -35,13 +35,13 @@ struct MapNodeView: View {
             // ラベル
             VStack(alignment: .leading, spacing: 2) {
                 Text(node.name)
-                    .font(.system(size: 14, weight: .light))
+                    .font(.subheadline)
                     .foregroundColor(.black)
                 
                 if node.altitude > 0 {
-                    Text(Double(node.altitude) > JumpProgress.stageGoal ? "参考地点 • " + formatAltitude(node.altitude) : formatAltitude(node.altitude))
-                        .font(.system(size: 10, weight: .thin))
-                        .foregroundColor(.black.opacity(0.6))
+                    Text(node.isPlayable ? "\(node.altitude) m" : "参考地点 • " + formatAltitude(node.altitude))
+                        .font(.caption)
+                        .foregroundColor(.black.opacity(0.72))
                 }
             }
             

@@ -105,10 +105,17 @@ struct JumponGameView: View {
     }
 
     private var pauseButton: some View {
-        Button(paused ? "再開" : "一時停止") {
-            paused.toggle()
-            if paused { stopTimer() }
-            else if scenePhase == .active { startTimer() }
+        Button {
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                paused.toggle()
+                if paused { stopTimer() }
+                else if scenePhase == .active { startTimer() }
+            }
+        } label: {
+            Text(paused ? "再開" : "一時停止")
+                .contentTransition(.identity)
         }
         .accessibilityIdentifier("play.pause")
         .disabled(!run.isActive || scenePhase != .active)

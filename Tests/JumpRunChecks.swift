@@ -185,6 +185,10 @@ struct JumpRunChecks {
         precondition(review.complete && review.score == questions.count - 1)
         review = ScienceReview()
         precondition(review.score == 0 && !review.complete)
+        precondition(MapNode.nextMilestone(after: 0)?.remainingMeters(after: 0) == 333)
+        precondition(MapNode.nextMilestone(after: 332.9)?.remainingMeters(after: 332.9) == 1)
+        precondition(MapNode.nextMilestone(after: 333)?.remainingMeters(after: 333) == 3443)
+        precondition(MapNode.sampleNodes.last?.remainingMeters(after: 100) == nil)
         print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout, history summary and science review checks passed")
     }
 }

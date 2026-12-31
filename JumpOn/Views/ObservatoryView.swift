@@ -22,6 +22,7 @@ struct ObservatoryView: View {
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.bordered)
+                        .accessibilityIdentifier("observatory.quiz")
                         if showReview { ScienceReviewView() }
                         
                         // カテゴリ別ランドマーク
@@ -218,11 +219,13 @@ struct ScienceReviewView: View {
                             .frame(minHeight: 44)
                         }
                         .buttonStyle(.bordered)
+                        .accessibilityIdentifier("science.choice.\(question.id).\(choice)")
                         .disabled(review.answers[question.id] != nil)
                     }
                     if let selected = review.answers[question.id] {
                         Text(selected == question.correctIndex ? "正解！" : "正解は「" + question.choices[question.correctIndex] + "」です。")
                             .font(.headline)
+                            .accessibilityIdentifier("science.feedback.\(question.id)")
                         Text(question.explanation).font(.body)
                     }
                 }

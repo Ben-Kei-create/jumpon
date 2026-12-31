@@ -6,7 +6,6 @@ struct StreakBadgeView: View {
     let temperature: Double
     let glowColor: Color
     
-    
     var body: some View {
         HStack(spacing: 8) {
             // 炎アイコン
@@ -21,12 +20,12 @@ struct StreakBadgeView: View {
             // ストリーク数
             Text("\(streak)")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundColor(glowColor)
+                .foregroundColor(.black)
             
             // 温度はゲームの演出上の表示
             if streak > 0 {
                 Text(String(format: "演出 %.0f K", temperature))
-                    .font(.system(size: 10, weight: .light, design: .monospaced))
+                    .font(.system(.caption2, design: .monospaced))
                     .foregroundColor(.black.opacity(0.6))
             }
         }
