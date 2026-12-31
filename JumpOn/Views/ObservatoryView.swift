@@ -4,6 +4,7 @@ import SwiftUI
 struct ObservatoryView: View {
     @ObservedObject var observatory: ObservatoryViewModel
     @Environment(\.dismiss) var dismiss
+    @State private var showReview = false
     
     var body: some View {
         NavigationView {
@@ -14,11 +15,30 @@ struct ObservatoryView: View {
                     VStack(spacing: 20) {
                         // 進捗率
                         progressSection
+                        Button {
+                            showReview.toggle()
+                        } label: {
+                            Label(showReview ? "科学クイズを閉じる" : "科学クイズを試す", systemImage: "questionmark.circle")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        if showReview { ScienceReviewView() }
                         
                         // カテゴリ別ランドマーク
                         ForEach(Landmark.Category.allCases, id: \.self) { category in
                             categorySection(category)
                         }
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("参考資料").font(.headline)
+                            Text("月の平均距離・観測可能な宇宙の大きさ（2026年12月30日確認）")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Link("NASA：月の基本情報", destination: URL(string: "https://science.nasa.gov/moon/facts/")!)
+                            Link("NASA：観測可能な宇宙の大きさ", destination: URL(string: "https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/")!)
+                            Text("図鑑の数値は概数です。ゲーム内の高度とは区別しています。")
+                                .font(.caption)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
                     }
                     .padding()
                 }
@@ -130,8 +150,8 @@ struct LandmarkCard: View {
                     .foregroundColor(.black.opacity(0.3))
                 
                 Text("到達条件： " + String(format: "%.0f m", landmark.altitude))
-                    .font(.system(size: 12, weight: .light))
-                    .foregroundColor(.black.opacity(0.3))
+                    .font(.caption)
+                    .foregroundColor(.black.opacity(0.7))
             }
         }
         .frame(maxWidth: .infinity, minHeight: 130)
@@ -165,4 +185,56 @@ struct LandmarkCard: View {
 
 #Preview {
     ObservatoryView(observatory: ObservatoryViewModel())
+}
+
+/// A repeatable, self-contained science check. No game records are affected.
+struct ScienceReviewView: View {
+    @State private var review = ScienceReview()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("科学のミニクイズ").font(.title3.bold())
+            Text("4問・記録には反映されません。")
+                .font(.caption).foregroundStyle(.secondary)
+
+            ForEach(Array(ScienceQuestion.questions.enumerated()), id: \.element.id) { index, question in
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Q\(index + 1). \(question.prompt)").font(.headline)
+                    ForEach(question.choices.indices, id: \.self) { choice in
+                        Button {
+                            review.answer(questionID: question.id, choice: choice)
+                        } label: {
+                            HStack {
+                                Text(question.choices[choice])
+                                Spacer()
+                                if review.answers[question.id] != nil && choice == question.correctIndex {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .accessibilityLabel("正解")
+                                } else if review.answers[question.id] == choice {
+                                    Image(systemName: "xmark.circle")
+                                        .accessibilityLabel("選択した不正解")
+                                }
+                            }
+                            .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(review.answers[question.id] != nil)
+                    }
+                    if let selected = review.answers[question.id] {
+                        Text(selected == question.correctIndex ? "正解！" : "正解は「" + question.choices[question.correctIndex] + "」です。")
+                            .font(.headline)
+                        Text(question.explanation).font(.body)
+                    }
+                }
+            }
+            if review.complete {
+                Text("結果：\(review.score) / \(ScienceQuestion.questions.count) 問正解")
+                    .font(.headline)
+                Button("もう一度") { review = ScienceReview() }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding()
+        .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+    }
 }

@@ -100,3 +100,43 @@ extension Landmark {
         Landmark(id: "cosmic_horizon", name: "宇宙の地平線", altitude: 4.35e26, description: "観測可能な宇宙の半径は概算約460億光年。宇宙全体の端を意味しない。", icon: "infinity", category: .galactic)
     ]
 }
+
+/// Optional learning check; never modifies game progress or history.
+struct ScienceQuestion: Identifiable {
+    let id: String
+    let prompt: String
+    let choices: [String]
+    let correctIndex: Int
+    let explanation: String
+
+    static let questions: [ScienceQuestion] = [
+        .init(id: "units", prompt: "10 kmは何m？",
+              choices: ["100 m", "1,000 m", "10,000 m"], correctIndex: 2,
+              explanation: "1 km = 1,000 mなので、10 kmは10,000 mです。このゲームの目標の単位を比べてみましょう。"),
+        .init(id: "lightyear", prompt: "光年は何を表す単位？",
+              choices: ["距離", "時間", "速さ"], correctIndex: 0,
+              explanation: "光が真空中を1年間に進む距離です。名前に「年」が入っていますが、時間ではありません。"),
+        .init(id: "moon", prompt: "地球から月までの距離はいつも同じ？",
+              choices: ["いつも同じ", "変化する"], correctIndex: 1,
+              explanation: "月は地球の周りを公転しており、距離は変化します。図鑑の約384,400 kmは平均距離です。"),
+        .init(id: "comparison", prompt: "ゲームで富士山の標高に相当する高度を記録したら、実際に山に登ったことになる？",
+              choices: ["なる", "ならない"], correctIndex: 1,
+              explanation: "数値を比較するためのゲーム内高度です。実際の標高や移動とは異なります。")
+    ]
+}
+
+struct ScienceReview {
+    private(set) var answers: [String: Int] = [:]
+    var score: Int {
+        ScienceQuestion.questions.filter { answers[$0.id] == $0.correctIndex }.count
+    }
+    var complete: Bool { answers.count == ScienceQuestion.questions.count }
+
+    @discardableResult
+    mutating func answer(questionID: String, choice: Int) -> Bool {
+        guard let question = ScienceQuestion.questions.first(where: { $0.id == questionID }),
+              answers[questionID] == nil, question.choices.indices.contains(choice) else { return false }
+        answers[questionID] = choice
+        return true
+    }
+}

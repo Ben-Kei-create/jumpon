@@ -170,6 +170,21 @@ struct JumpRunChecks {
         precondition(summary.matching(.all).count == 3)
         precondition(summary.matching(.perfect).first?.result.maxHeight == 10_000)
         precondition(summary.matching(.target).first?.result.outcome == .targetReached)
-        print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout and history summary checks passed")
+        let questions = ScienceQuestion.questions
+        precondition(Set(questions.map(\.id)).count == questions.count)
+        precondition(questions.allSatisfy { $0.choices.indices.contains($0.correctIndex) && !$0.explanation.isEmpty })
+        var review = ScienceReview()
+        precondition(!review.answer(questionID: "unknown", choice: 0))
+        precondition(!review.answer(questionID: "units", choice: 9))
+        precondition(review.answer(questionID: "units", choice: 0))
+        precondition(!review.answer(questionID: "units", choice: 2))
+        precondition(review.score == 0 && !review.complete)
+        for question in questions where question.id != "units" {
+            precondition(review.answer(questionID: question.id, choice: question.correctIndex))
+        }
+        precondition(review.complete && review.score == questions.count - 1)
+        review = ScienceReview()
+        precondition(review.score == 0 && !review.complete)
+        print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout, history summary and science review checks passed")
     }
 }
