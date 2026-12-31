@@ -229,6 +229,8 @@ struct JumpHelpView: View {
 struct JumpHistoryView: View {
     @Environment(\.dismiss) private var dismiss
     let history: JumpHistory
+    var onClear: () -> Void = {}
+    @State private var confirmClear = false
     @State private var filter: JumpHistory.Filter = .all
 
     var body: some View {
@@ -269,7 +271,18 @@ struct JumpHistoryView: View {
                 }
             }
             .navigationTitle("プレイ記録")
+            .alert("プレイ履歴を消去しますか？", isPresented: $confirmClear) {
+                Button("キャンセル", role: .cancel) {}
+                Button("履歴を消去", role: .destructive) { onClear(); filter = .all }
+            } message: {
+                Text("端末の直近50回までの記録だけを消去します。自己ベスト、連続記録、図鑑の発見は残ります。元に戻せません。")
+            }
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("消去", role: .destructive) { confirmClear = true }
+                        .disabled(history.entries.isEmpty)
+                        .accessibilityIdentifier("history.clear")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("閉じる") { dismiss() }
                 }

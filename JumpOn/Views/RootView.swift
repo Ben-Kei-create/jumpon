@@ -97,7 +97,13 @@ struct RootView: View {
             ObservatoryView(observatory: observatory)
         }
         .sheet(isPresented: $showHelp) { JumpHelpView() }
-        .sheet(isPresented: $showHistory) { JumpHistoryView(history: history) }
+        .sheet(isPresented: $showHistory) {
+            JumpHistoryView(history: history) {
+                var cleared = history
+                cleared.clear()
+                if let encoded = try? JSONEncoder().encode(cleared) { historyData = encoded }
+            }
+        }
         .tint(.black)
         .preferredColorScheme(.light)
     }

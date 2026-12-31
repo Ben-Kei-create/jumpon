@@ -46,6 +46,40 @@ struct Observatory: Codable {
         }
     }
     
+    enum CollectionFilter: String, CaseIterable {
+        case all = "すべて"
+        case discovered = "発見済み"
+        case remaining = "未発見"
+        case reference = "参考地点"
+    }
+
+    enum CollectionOrder: String, CaseIterable {
+        case altitude = "高度・距離順"
+        case discovery = "発見日順"
+    }
+
+    func visibleLandmarks(filter: CollectionFilter, order: CollectionOrder) -> [Landmark] {
+        let filtered = Landmark.allLandmarks.filter { landmark in
+            let playable = landmark.altitude <= JumpProgress.stageGoal
+            let discovered = discoveredLandmarks.contains(landmark.id)
+            switch filter {
+            case .all: return true
+            case .discovered: return playable && discovered
+            case .remaining: return playable && !discovered
+            case .reference: return !playable
+            }
+        }
+        return filtered.sorted { lhs, rhs in
+            if order == .discovery {
+                let left = firstReachDates[lhs.id] ?? .distantFuture
+                let right = firstReachDates[rhs.id] ?? .distantFuture
+                if left != right { return left < right }
+            }
+            if lhs.altitude != rhs.altitude { return lhs.altitude < rhs.altitude }
+            return lhs.id < rhs.id
+        }
+    }
+
     /// 図鑑の完成度
     func completionRate(eligibleLandmarks: [Landmark]) -> Double {
         guard !eligibleLandmarks.isEmpty else { return 0 }

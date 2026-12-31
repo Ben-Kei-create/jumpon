@@ -189,6 +189,9 @@ struct JumpHistory: Codable {
         if entries.count > Self.capacity { entries.removeLast(entries.count - Self.capacity) }
     }
 
+    /// Remove only the recent-play log, not the separately stored progress.
+    mutating func clear() { entries.removeAll() }
+
     func count(on date: Date, calendar: Calendar = .current) -> Int {
         entries.filter { calendar.isDate($0.date, inSameDayAs: date) }.count
     }

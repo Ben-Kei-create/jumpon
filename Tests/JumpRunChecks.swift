@@ -209,6 +209,21 @@ struct JumpRunChecks {
         precondition(JumpProgress.heightLabel(-1) == "0 m")
         let nearShare = JumpRun.Result(maxHeight: 332.99, reachedEscapeSpeed: false, outcome: .landed).shareText
         precondition(nearShare.contains("332 m") && !nearShare.contains("333 m"))
+        var collection = Observatory()
+        precondition(collection.visibleLandmarks(filter: .discovered, order: .altitude).isEmpty)
+        precondition(collection.visibleLandmarks(filter: .remaining, order: .altitude).map(\.id) == ["fujisan", "everest"])
+        precondition(collection.visibleLandmarks(filter: .reference, order: .altitude).allSatisfy { $0.altitude > JumpProgress.stageGoal })
+        precondition(collection.discover("everest"))
+        precondition(collection.discover("fujisan"))
+        collection.firstReachDates["everest"] = day(20)
+        collection.firstReachDates["fujisan"] = day(21)
+        precondition(collection.visibleLandmarks(filter: .discovered, order: .discovery).map(\.id) == ["everest", "fujisan"])
+        precondition(collection.visibleLandmarks(filter: .discovered, order: .altitude).map(\.id) == ["fujisan", "everest"])
+        summary.clear()
+        precondition(summary.entries.isEmpty && summary.bestSavedHeight == nil)
+        let cleared = try! JSONDecoder().decode(JumpHistory.self, from: JSONEncoder().encode(summary))
+        precondition(cleared.entries.isEmpty)
+        precondition(previous.bestHeight == 400 && collection.discoveredCount(in: Landmark.playableLandmarks) == 2)
         print("JumpRun lifecycle, timing, progression, discovery, streak, history, stage data, playfield layout, history summary and science review checks passed")
     }
 }

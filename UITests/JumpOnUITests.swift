@@ -60,6 +60,14 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(todayCount.waitForExistence(timeout: 10))
         // History is capped at 50 entries. Two ended runs contribute at most two more.
         XCTAssertEqual(count(), min(50, initial + 2))
+        app.buttons["history.clear"].tap()
+        XCTAssertTrue(app.alerts["プレイ履歴を消去しますか？"].waitForExistence(timeout: 5))
+        app.alerts.buttons["キャンセル"].tap()
+        XCTAssertEqual(count(), min(50, initial + 2))
+        let historyScreenshot = XCTAttachment(screenshot: app.screenshot())
+        historyScreenshot.name = "history-screen"
+        historyScreenshot.lifetime = .keepAlways
+        add(historyScreenshot)
     }
 
     @MainActor

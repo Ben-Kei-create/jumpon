@@ -5,6 +5,12 @@ struct ObservatoryView: View {
     @ObservedObject var observatory: ObservatoryViewModel
     @Environment(\.dismiss) var dismiss
     @State private var showReview = false
+    @State private var filter: Observatory.CollectionFilter = .all
+    @State private var order: Observatory.CollectionOrder = .altitude
+
+    private var visible: [Landmark] {
+        observatory.observatory.visibleLandmarks(filter: filter, order: order)
+    }
     
     var body: some View {
         NavigationView {
@@ -25,9 +31,29 @@ struct ObservatoryView: View {
                         .accessibilityIdentifier("observatory.quiz")
                         if showReview { ScienceReviewView() }
                         
-                        // カテゴリ別ランドマーク
-                        ForEach(Landmark.Category.allCases, id: \.self) { category in
-                            categorySection(category)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("図鑑の表示").font(.headline)
+                            Picker("絞り込み", selection: $filter) {
+                                ForEach(Observatory.CollectionFilter.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                            }
+                            .accessibilityIdentifier("observatory.filter")
+                            Picker("並び順", selection: $order) {
+                                ForEach(Observatory.CollectionOrder.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                            }
+                            Text("\(visible.count) 件表示").font(.caption)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if visible.isEmpty {
+                            Text("表示条件に合う地点はありません。").foregroundStyle(.secondary)
+                        } else {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150))], spacing: 16) {
+                                ForEach(visible) { landmark in
+                                    LandmarkCard(landmark: landmark,
+                                                 isDiscovered: observatory.isDiscovered(landmark.id),
+                                                 firstReach: observatory.observatory.firstReachDates[landmark.id],
+                                                 reachCount: observatory.observatory.totalReaches[landmark.id] ?? 0)
+                                }
+                            }
                         }
                         VStack(alignment: .leading, spacing: 10) {
                             Text("参考資料").font(.headline)
@@ -94,27 +120,7 @@ struct ObservatoryView: View {
         .padding(.vertical, 20)
     }
     
-    // MARK: - Category Section
-    
-    private func categorySection(_ category: Landmark.Category) -> some View {
-        let landmarks = observatory.allLandmarks.filter { $0.category == category }
-        
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(category.rawValue)
-                .font(.system(size: 16, weight: .light))
-                .foregroundColor(.black)
-                .padding(.horizontal, 4)
-            
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150))], spacing: 16) {
-                ForEach(landmarks) { landmark in
-                    LandmarkCard(
-                        landmark: landmark,
-                        isDiscovered: observatory.isDiscovered(landmark.id)
-                    )
-                }
-            }
-        }
-    }
+
 }
 
 // MARK: - Landmark Card
@@ -122,6 +128,8 @@ struct ObservatoryView: View {
 struct LandmarkCard: View {
     let landmark: Landmark
     let isDiscovered: Bool
+    var firstReach: Date? = nil
+    var reachCount: Int = 0
     
     var body: some View {
         VStack(spacing: 8) {
@@ -142,8 +150,15 @@ struct LandmarkCard: View {
                     .font(.caption)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                Text(landmark.category.rawValue).font(.caption2)
                 if landmark.altitude > JumpProgress.stageGoal {
                     Text("参考地点・範囲外").font(.caption2)
+                } else {
+                    if let firstReach {
+                        Text("初発見 " + firstReach.formatted(date: .abbreviated, time: .omitted))
+                            .font(.caption)
+                    }
+                    if reachCount > 0 { Text("到達：\(reachCount) 回").font(.caption) }
                 }
             } else {
                 Image(systemName: "questionmark")
