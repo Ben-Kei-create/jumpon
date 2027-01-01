@@ -164,6 +164,11 @@ struct JumpProgress {
     }
 
     var goalFraction: Double { min(bestHeight / Self.stageGoal, 1) }
+
+    /// Keep a nearly reached goal from displaying as 100% prematurely.
+    var goalPercentLabel: String {
+        "\(Int((min(bestHeight, Self.stageGoal) / (Self.stageGoal / 100)).rounded(.down)))%"
+    }
 }
 
 /// Local history, bounded to a small recent window. Old best-height data is independent.

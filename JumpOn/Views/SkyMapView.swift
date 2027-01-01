@@ -272,7 +272,7 @@ struct JumpHistoryView: View {
                     }
                     Text("目標達成：\(history.targetCount) / \(history.entries.count) 回")
                     Text("PERFECT：\(history.perfectCount) / \(history.recordedTimingCount) 判定記録")
-                    Text("古い履歴など判定が不明な記録は、判定数に含めていません。")
+                    Text("判定を記録せず終了した回や、判定情報のない古い履歴は、判定数に含めていません。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("履歴") {

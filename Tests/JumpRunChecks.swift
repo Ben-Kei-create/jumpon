@@ -205,6 +205,12 @@ struct JumpRunChecks {
         precondition(share.contains("JumpOn") && share.contains("333 m") && share.contains("GOOD"))
         let legacyShare = JumpRun.Result(maxHeight: .nan, reachedEscapeSpeed: false, outcome: .endedByPlayer).shareText
         precondition(legacyShare.contains("0 m") && !legacyShare.contains("判定"))
+        precondition(JumpProgress(bestHeight: 0).goalPercentLabel == "0%")
+        precondition(JumpProgress(bestHeight: 2_900).goalPercentLabel == "29%")
+        precondition(JumpProgress(bestHeight: 5_000).goalPercentLabel == "50%")
+        precondition(JumpProgress(bestHeight: 9999.99).goalPercentLabel == "99%")
+        precondition(JumpProgress(bestHeight: 10_000).goalPercentLabel == "100%")
+        precondition(JumpProgress(bestHeight: .nan).goalPercentLabel == "0%")
         precondition(JumpProgress.heightLabel(332.99) == "332 m")
         precondition(JumpProgress.heightLabel(9999.99) == "9999 m")
         precondition(JumpProgress.heightLabel(10_000) == "10000 m")

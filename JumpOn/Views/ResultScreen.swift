@@ -36,7 +36,7 @@ struct ResultScreen: View {
                     Text(outcome.label).font(.headline).accessibilityIdentifier("result.outcome")
                     if let next = MapNode.nextMilestone(after: max(height, bestHeight)),
                        let remaining = next.remainingMeters(after: max(height, bestHeight)) {
-                        Text("次の到達点：\(next.name)まで \(remaining) m")
+                        Text("自己ベストから次の到達点：\(next.name)まで \(remaining) m")
                             .font(.headline)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
@@ -44,10 +44,16 @@ struct ResultScreen: View {
                         Text("このステージの到達点をすべて達成").font(.headline)
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("今回の目標達成率").font(.caption)
+                        HStack {
+                            Text("今回の目標達成率").font(.caption)
+                            Spacer()
+                            Text(JumpProgress(bestHeight: height).goalPercentLabel)
+                                .font(.subheadline.monospacedDigit().bold())
+                                .accessibilityIdentifier("result.progressPercent")
+                        }
                         ProgressView(value: JumpProgress(bestHeight: height).goalFraction)
                             .tint(.black)
-                            .accessibilityLabel("今回の目標達成率")
+                            .accessibilityHidden(true)
                         Text("自己ベスト： " + JumpProgress.heightLabel(max(height, bestHeight)))
                             .font(.subheadline.weight(.medium))
                     }
@@ -58,6 +64,15 @@ struct ResultScreen: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("判定: " + timing.rawValue).font(.headline)
                             Text(timing.resultHint).font(.body)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 24)
+                    } else {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("判定なし").font(.headline)
+                            Text("今回はジャンプの判定を記録していません。もう一回遊ぶか、マップの遊び方で練習できます。")
+                                .font(.body)
+                                .accessibilityIdentifier("result.noTimingHint")
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 24)
@@ -98,12 +113,14 @@ struct ResultScreen: View {
                     }
 
                     // シュールな一言は科学情報と区別する
-                    Text("ゲーム内コメント").font(.caption).foregroundStyle(.secondary)
-                    Text(comment)
-                        .font(.system(size: 16, weight: .light))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if timing != nil && height > 0 {
+                        Text("ゲーム内コメント").font(.caption).foregroundStyle(.secondary)
+                        Text(comment)
+                            .font(.body)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 40)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                 }
                 .padding(.vertical, 24)

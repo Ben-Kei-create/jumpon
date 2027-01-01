@@ -50,6 +50,8 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(app.buttons["result.map"].isHittable)
         XCTAssertTrue(app.buttons["result.retry"].isHittable)
         XCTAssertEqual(app.staticTexts["result.height"].label, "0 m")
+        XCTAssertEqual(app.staticTexts["result.progressPercent"].label, "0%")
+        XCTAssertTrue(app.staticTexts["result.noTimingHint"].exists)
         app.buttons["result.retry"].tap()
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         // Exercise the real jump button; timing is not fixed, so any outcome is acceptable.
@@ -84,6 +86,18 @@ final class JumpOnUITests: XCTestCase {
         history.tap()
         XCTAssertTrue(todayCount.waitForExistence(timeout: 10))
         XCTAssertEqual(count(), savedCount)
+        // This is the isolated Simulator test app, never a user's device.
+        app.buttons["history.clear"].tap()
+        XCTAssertTrue(app.alerts["プレイ履歴を消去しますか？"].waitForExistence(timeout: 5))
+        app.alerts.buttons["履歴を消去"].tap()
+        XCTAssertEqual(count(), 0)
+        XCTAssertFalse(app.buttons["history.clear"].isEnabled)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(todayCount.waitForExistence(timeout: 10))
+        XCTAssertEqual(count(), 0)
     }
 
     @MainActor
