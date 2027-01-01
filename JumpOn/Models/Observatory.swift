@@ -18,6 +18,20 @@ struct Landmark: Identifiable, Codable {
         }
     }
 
+    /// Keep mountain elevations in metres, rather than rounding 3,776 m to 4 km.
+    var displayQuantity: String {
+        if category == .earth {
+            return String(format: "%.0f m", altitude)
+        } else if altitude >= 9.461e15 {
+            return String(format: "%.1f 光年", altitude / 9.461e15)
+        } else if altitude >= 1.496e11 {
+            return String(format: "%.1f AU", altitude / 1.496e11)
+        } else if altitude >= 1_000 {
+            return String(format: "%.0f km", altitude / 1_000)
+        }
+        return String(format: "%.0f m", altitude)
+    }
+
     enum Category: String, Codable, CaseIterable {
         case earth = "地球"
         case atmosphere = "大気圏"

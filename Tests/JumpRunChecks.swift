@@ -170,6 +170,9 @@ struct JumpRunChecks {
         precondition(summary.matching(.all).count == 3)
         precondition(summary.matching(.perfect).first?.result.maxHeight == 10_000)
         precondition(summary.matching(.target).first?.result.outcome == .targetReached)
+        precondition(Landmark.allLandmarks.first { $0.id == "fujisan" }?.displayQuantity == "3776 m")
+        precondition(Landmark.allLandmarks.first { $0.id == "everest" }?.displayQuantity == "8848 m")
+        precondition(Landmark.allLandmarks.first { $0.id == "moon" }?.displayQuantity == "384400 km")
         let questions = ScienceQuestion.questions
         precondition(Set(questions.map(\.id)).count == questions.count)
         precondition(questions.allSatisfy { $0.choices.indices.contains($0.correctIndex) && !$0.explanation.isEmpty })

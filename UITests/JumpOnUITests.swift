@@ -107,6 +107,11 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertFalse(answer.isEnabled)
         let progress = app.staticTexts["science.progress"]
         XCTAssertEqual(progress.label, "回答済み：1 / 4 問")
+        let explanation = app.staticTexts["science.explanation.units"]
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
+        let frame = app.windows.firstMatch.frame
+        let fullyVisible = NSPredicate { _, _ in frame.contains(explanation.frame) && explanation.isHittable }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: fullyVisible, object: explanation)], timeout: 5), .completed)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "science-review"
         screenshot.lifetime = .keepAlways

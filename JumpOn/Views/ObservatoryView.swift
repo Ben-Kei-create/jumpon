@@ -5,69 +5,80 @@ struct ObservatoryView: View {
     @ObservedObject var observatory: ObservatoryViewModel
     @Environment(\.dismiss) var dismiss
     @State private var showReview = false
+    @State private var lastScienceAnswer: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var filter: Observatory.CollectionFilter = .all
     @State private var order: Observatory.CollectionOrder = .altitude
 
     private var visible: [Landmark] {
         observatory.observatory.visibleLandmarks(filter: filter, order: order)
     }
-    
+
     var body: some View {
         NavigationView {
             ZStack {
                 Color.white.ignoresSafeArea()
-                
-                ScrollView {
-                    VStack(spacing: 20) {
-                        // 進捗率
-                        progressSection
-                        Button {
-                            showReview.toggle()
-                        } label: {
-                            Label(showReview ? "科学クイズを閉じる" : "科学クイズを試す", systemImage: "questionmark.circle")
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("observatory.quiz")
-                        if showReview { ScienceReviewView() }
-                        
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("図鑑の表示").font(.headline)
-                            Picker("絞り込み", selection: $filter) {
-                                ForEach(Observatory.CollectionFilter.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(spacing: 20) {
+                            // 進捗率
+                            progressSection
+                            Button {
+                                showReview.toggle()
+                                lastScienceAnswer = nil
+                            } label: {
+                                Label(showReview ? "科学クイズを閉じる" : "科学クイズを試す", systemImage: "questionmark.circle")
+                                    .frame(maxWidth: .infinity, minHeight: 44)
                             }
-                            .accessibilityIdentifier("observatory.filter")
-                            Picker("並び順", selection: $order) {
-                                ForEach(Observatory.CollectionOrder.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("observatory.quiz")
+                            if showReview { ScienceReviewView { lastScienceAnswer = $0 } }
+
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("図鑑の表示").font(.headline)
+                                Picker("絞り込み", selection: $filter) {
+                                    ForEach(Observatory.CollectionFilter.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                                }
+                                .accessibilityIdentifier("observatory.filter")
+                                Picker("並び順", selection: $order) {
+                                    ForEach(Observatory.CollectionOrder.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                                }
+                                Text("\(visible.count) 件表示").font(.caption)
                             }
-                            Text("\(visible.count) 件表示").font(.caption)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        if visible.isEmpty {
-                            Text("表示条件に合う地点はありません。").foregroundStyle(.secondary)
-                        } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150))], spacing: 16) {
-                                ForEach(visible) { landmark in
-                                    LandmarkCard(landmark: landmark,
-                                                 isDiscovered: observatory.isDiscovered(landmark.id),
-                                                 firstReach: observatory.observatory.firstReachDates[landmark.id],
-                                                 reachCount: observatory.observatory.totalReaches[landmark.id] ?? 0)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            if visible.isEmpty {
+                                Text("表示条件に合う地点はありません。").foregroundStyle(.secondary)
+                            } else {
+                                LazyVGrid(columns: [GridItem(dynamicTypeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: 150))], spacing: 16) {
+                                    ForEach(visible) { landmark in
+                                        LandmarkCard(landmark: landmark,
+                                                     isDiscovered: observatory.isDiscovered(landmark.id),
+                                                     firstReach: observatory.observatory.firstReachDates[landmark.id],
+                                                     reachCount: observatory.observatory.totalReaches[landmark.id] ?? 0)
+                                    }
                                 }
                             }
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("参考資料").font(.headline)
+                                Text("月の平均距離・観測可能な宇宙の大きさ（2026年12月30日確認）")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Link("NASA：月の基本情報", destination: URL(string: "https://science.nasa.gov/moon/facts/")!)
+                                Link("NASA：観測可能な宇宙の大きさ", destination: URL(string: "https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/")!)
+                                Text("図鑑の数値は概数です。ゲーム内の高度とは区別しています。")
+                                    .font(.caption)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding()
                         }
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("参考資料").font(.headline)
-                            Text("月の平均距離・観測可能な宇宙の大きさ（2026年12月30日確認）")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Link("NASA：月の基本情報", destination: URL(string: "https://science.nasa.gov/moon/facts/")!)
-                            Link("NASA：観測可能な宇宙の大きさ", destination: URL(string: "https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/")!)
-                            Text("図鑑の数値は概数です。ゲーム内の高度とは区別しています。")
-                                .font(.caption)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                     }
-                    .padding()
+                    .onChange(of: lastScienceAnswer) { _, id in
+                        guard let id else { return }
+                        if reduceMotion { proxy.scrollTo("science-feedback-\(id)", anchor: .top) }
+                        else { withAnimation { proxy.scrollTo("science-feedback-\(id)", anchor: .top) } }
+                    }
                 }
             }
             .navigationTitle("観測所")
@@ -82,23 +93,23 @@ struct ObservatoryView: View {
             }
         }
     }
-    
+
     // MARK: - Progress Section
-    
+
     private var progressSection: some View {
         VStack(spacing: 12) {
             Text("このステージの図鑑完成度")
-                .font(.system(size: 14, weight: .light))
+                .font(.subheadline)
                 .foregroundColor(.black.opacity(0.6))
-            
+
             Text(observatory.completionPercentage)
-                .font(.system(size: 48, weight: .thin, design: .monospaced))
+                .font(.largeTitle.monospacedDigit())
                 .foregroundColor(.black)
-            
+
             Text("\(observatory.discoveredCount) / \(Landmark.playableLandmarks.count) 発見")
-                .font(.system(size: 12, weight: .light))
+                .font(.subheadline)
                 .foregroundColor(.black.opacity(0.6))
-            
+
             Text("ゲーム高度と実際の標高・距離は別の量です。10 kmより先は参考情報です。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -108,7 +119,7 @@ struct ObservatoryView: View {
                     Rectangle()
                         .fill(Color.black.opacity(0.1))
                         .frame(height: 4)
-                    
+
                     Rectangle()
                         .fill(Color.black)
                         .frame(width: geometry.size.width * observatory.completionRate, height: 4)
@@ -119,7 +130,7 @@ struct ObservatoryView: View {
         }
         .padding(.vertical, 20)
     }
-    
+
 
 }
 
@@ -130,21 +141,21 @@ struct LandmarkCard: View {
     let isDiscovered: Bool
     var firstReach: Date? = nil
     var reachCount: Int = 0
-    
+
     var body: some View {
         VStack(spacing: 8) {
             if isDiscovered || landmark.altitude > JumpProgress.stageGoal {
                 Image(systemName: landmark.icon)
                     .font(.system(size: 40))
                     .foregroundColor(.black)
-                
+
                 Text(landmark.name)
-                    .font(.system(size: 12, weight: .light))
+                    .font(.subheadline)
                     .foregroundColor(.black)
                     .multilineTextAlignment(.center)
-                
-                Text(landmark.quantityLabel + " 約 " + formatAltitude(landmark.altitude))
-                    .font(.system(size: 10, weight: .thin, design: .monospaced))
+
+                Text(landmark.quantityLabel + " 約 " + landmark.displayQuantity)
+                    .font(.caption.monospacedDigit())
                     .foregroundColor(.black.opacity(0.6))
                 Text(landmark.description)
                     .font(.caption)
@@ -164,7 +175,7 @@ struct LandmarkCard: View {
                 Image(systemName: "questionmark")
                     .font(.system(size: 40))
                     .foregroundColor(.black.opacity(0.3))
-                
+
                 Text("到達条件： " + String(format: "%.0f m", landmark.altitude))
                     .font(.caption)
                     .foregroundColor(.black.opacity(0.7))
@@ -182,21 +193,8 @@ struct LandmarkCard: View {
                 )
         )
     }
-    
-    func formatAltitude(_ altitude: Double) -> String {
-        if altitude >= 9.461e15 {  // 1光年以上
-            let ly = altitude / 9.461e15
-            return String(format: "%.1f 光年", ly)
-        } else if altitude >= 1.496e11 {  // 1AU以上
-            let au = altitude / 1.496e11
-            return String(format: "%.1f AU", au)
-        } else if altitude >= 1000 {
-            let km = altitude / 1000
-            return String(format: "%.0f km", km)
-        } else {
-            return String(format: "%.0f m", altitude)
-        }
-    }
+
+
 }
 
 #Preview {
@@ -206,6 +204,8 @@ struct LandmarkCard: View {
 /// A repeatable, self-contained science check. No game records are affected.
 struct ScienceReviewView: View {
     @State private var review = ScienceReview()
+    var onAnswer: (String?) -> Void = { _ in }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -225,11 +225,12 @@ struct ScienceReviewView: View {
                     ForEach(question.choices.indices, id: \.self) { choice in
                         let state = review.choiceState(question: question, choice: choice)
                         Button {
-                            review.answer(questionID: question.id, choice: choice)
+                            if review.answer(questionID: question.id, choice: choice) { onAnswer(question.id) }
                         } label: {
-                            HStack {
+                            let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                            layout {
                                 Text(question.choices[choice])
-                                Spacer()
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 if state == .correct {
                                     Label("正解", systemImage: "checkmark.circle.fill")
                                         .font(.caption.bold())
@@ -245,17 +246,25 @@ struct ScienceReviewView: View {
                         .disabled(review.answers[question.id] != nil)
                     }
                     if let selected = review.answers[question.id] {
-                        Text(selected == question.correctIndex ? "正解！" : "正解は「" + question.choices[question.correctIndex] + "」です。")
-                            .font(.headline)
-                            .accessibilityIdentifier("science.feedback.\(question.id)")
-                        Text(question.explanation).font(.body)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(selected == question.correctIndex ? "正解！" : "正解は「" + question.choices[question.correctIndex] + "」です。")
+                                .font(.headline)
+                                .accessibilityIdentifier("science.feedback.\(question.id)")
+                            Text(question.explanation).font(.body)
+                                .accessibilityIdentifier("science.explanation.\(question.id)")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .id("science-feedback-\(question.id)")
                     }
                 }
             }
             if review.complete {
                 Text("結果：\(review.score) / \(ScienceQuestion.questions.count) 問正解")
                     .font(.headline)
-                Button("もう一度") { review = ScienceReview() }
+                Button("もう一度") {
+                    review = ScienceReview()
+                    onAnswer(nil)
+                }
                     .buttonStyle(.borderedProminent)
             }
         }
