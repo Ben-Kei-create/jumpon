@@ -34,7 +34,10 @@ struct ObservatoryView: View {
                             }
                             .buttonStyle(.bordered)
                             .accessibilityIdentifier("observatory.quiz")
-                            if showReview { ScienceReviewView { lastScienceAnswer = $0 } }
+                            if showReview {
+                                ScienceReviewView { lastScienceAnswer = $0 }
+                                    .id("science-start")
+                            }
 
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("図鑑の表示").font(.headline)
@@ -75,9 +78,10 @@ struct ObservatoryView: View {
                         .padding()
                     }
                     .onChange(of: lastScienceAnswer) { _, id in
-                        guard let id else { return }
-                        if reduceMotion { proxy.scrollTo("science-feedback-\(id)", anchor: .top) }
-                        else { withAnimation { proxy.scrollTo("science-feedback-\(id)", anchor: .top) } }
+                        guard showReview else { return }
+                        let anchor = id.map { "science-feedback-\($0)" } ?? "science-start"
+                        if reduceMotion { proxy.scrollTo(anchor, anchor: .top) }
+                        else { withAnimation { proxy.scrollTo(anchor, anchor: .top) } }
                     }
                 }
             }
@@ -250,6 +254,11 @@ struct ScienceReviewView: View {
                             Text(selected == question.correctIndex ? "正解！" : "正解は「" + question.choices[question.correctIndex] + "」です。")
                                 .font(.headline)
                                 .accessibilityIdentifier("science.feedback.\(question.id)")
+                            if selected != question.correctIndex {
+                                Text("あなたの回答：" + question.choices[selected])
+                                    .font(.subheadline)
+                                    .accessibilityIdentifier("science.selected.\(question.id)")
+                            }
                             Text(question.explanation).font(.body)
                                 .accessibilityIdentifier("science.explanation.\(question.id)")
                         }
@@ -259,13 +268,21 @@ struct ScienceReviewView: View {
                 }
             }
             if review.complete {
-                Text("結果：\(review.score) / \(ScienceQuestion.questions.count) 問正解")
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("結果：\(review.score) / \(ScienceQuestion.questions.count) 問正解")
+                        .font(.headline)
+                        .accessibilityIdentifier("science.summary")
+                    Text(review.score == ScienceQuestion.questions.count
+                         ? "全問正解です。図鑑でも確かめてみましょう。"
+                         : "間違えた問題の説明を読み返し、もう一度試してみましょう。")
+                        .font(.body)
+                }
                 Button("もう一度") {
                     review = ScienceReview()
                     onAnswer(nil)
                 }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("science.retry")
             }
         }
         .padding()

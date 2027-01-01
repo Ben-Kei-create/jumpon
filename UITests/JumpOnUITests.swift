@@ -121,6 +121,13 @@ final class JumpOnUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
+        let history = app.buttons["home.history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        let count = app.staticTexts["history.todayCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        let before = count.label
+        app.buttons["閉じる"].tap()
         let observatory = app.buttons["home.observatory"]
         XCTAssertTrue(observatory.waitForExistence(timeout: 10))
         observatory.tap()
@@ -146,8 +153,42 @@ final class JumpOnUITests: XCTestCase {
         screenshot.name = "science-review"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        // Complete the optional quiz, including a misconception, then restart it.
+        for (id, choice) in [("lightyear", 1), ("moon", 1), ("comparison", 1)] {
+            let button = app.buttons["science.choice.\(id).\(choice)"]
+            for _ in 0..<3 where !button.isHittable { app.swipeUp() }
+            XCTAssertTrue(button.isHittable)
+            button.tap()
+            let feedback = app.staticTexts["science.feedback.\(id)"]
+            XCTAssertTrue(feedback.waitForExistence(timeout: 10))
+            if id == "lightyear" {
+                XCTAssertEqual(feedback.label, "正解は「距離」です。")
+                XCTAssertEqual(app.staticTexts["science.selected.lightyear"].label, "あなたの回答：時間")
+            }
+        }
+        let summary = app.staticTexts["science.summary"]
+        for _ in 0..<3 where !summary.isHittable { app.swipeUp() }
+        XCTAssertTrue(summary.waitForExistence(timeout: 10))
+        XCTAssertEqual(summary.label, "結果：3 / 4 問正解")
+        let completed = XCTAttachment(screenshot: app.screenshot())
+        completed.name = "science-completed"
+        completed.lifetime = .keepAlways
+        add(completed)
+        let retry = app.buttons["science.retry"]
+        if !retry.isHittable { app.swipeUp() }
+        XCTAssertTrue(retry.isHittable)
+        retry.tap()
+        let progressVisible = NSPredicate { _, _ in progress.isHittable && progress.label == "回答済み：0 / 4 問" }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: progressVisible, object: progress)], timeout: 10), .completed)
+        XCTAssertTrue(answer.isEnabled)
+        XCTAssertFalse(summary.exists)
+
         app.buttons["閉じる"].tap()
         XCTAssertTrue(app.buttons["home.start"].waitForExistence(timeout: 10))
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, before)
     }
 
     @MainActor
