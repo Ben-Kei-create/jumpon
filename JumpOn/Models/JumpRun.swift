@@ -122,6 +122,21 @@ enum TapTiming: String, Codable, Equatable {
     }
 }
 
+/// Session-only guide examples. No game or persistent record is touched.
+struct TimingExampleProgress {
+    static let sampleFills: [Double] = [10, 50, 90]
+    private(set) var tried: [TapTiming] = []
+
+    @discardableResult
+    mutating func tryExample(fill: Double) -> TapTiming {
+        let grade = TapTiming.grade(fill: fill)
+        if !tried.contains(grade) { tried.append(grade) }
+        return grade
+    }
+
+    var complete: Bool { tried.count == Self.sampleFills.count }
+}
+
 /// Slower non-scoring practice only; the normal game's gauge remains unchanged.
 enum TimingPracticePace: String, CaseIterable {
     case normal = "通常（2秒）"

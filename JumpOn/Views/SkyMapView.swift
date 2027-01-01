@@ -163,6 +163,7 @@ struct JumpHelpView: View {
     @State private var practiceResult: TapTiming?
     @State private var fill = 10.0
     @State private var selected: TapTiming?
+    @State private var examples = TimingExampleProgress()
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
@@ -171,17 +172,31 @@ struct JumpHelpView: View {
                     Text("10 kmを目指そう").font(.title2.bold())
                     Text("ゲージを見てジャンプを押します。着地・目標達成・タイミングミスで1回のプレイが終わります。")
                     Text("判定の見本").font(.headline)
-                    Text("スライダーでゲージを動かし、判定を試せます。この練習は記録に残りません。")
+                    Text("スライダーまたは見本のボタンでゲージを動かし、3種類の判定を試せます。この練習は記録に残りません。")
+                    ViewThatFits(in: .horizontal) {
+                        HStack { exampleButtons }
+                        VStack(alignment: .leading) { exampleButtons }
+                    }
+                    Text("試した判定：\(examples.tried.count) / 3")
+                        .font(.subheadline.monospacedDigit())
+                        .accessibilityIdentifier("practice.examplesCount")
                     Slider(value: $fill, in: 0...100, step: 1)
                         .accessibilityLabel("練習ゲージ")
                         .accessibilityValue("\(Int(fill))%")
                         .onChange(of: fill) { _, _ in selected = nil }
                     TimingGaugeView(fill: fill)
                     Text(TapTiming.grade(fill: fill).rawValue + " · " + TapTiming.grade(fill: fill).hint)
-                    Button("判定を試す") { selected = TapTiming.grade(fill: fill) }
+                    Button("判定を試す") { selected = examples.tryExample(fill: fill) }
+                        .accessibilityIdentifier("practice.exampleTry")
                         .buttonStyle(.borderedProminent)
                     if let selected {
                         Text("判定: " + selected.rawValue).font(.headline)
+                        Text(selected.resultHint).font(.body)
+                    }
+                    if examples.complete {
+                        Label("3種類の判定を確認しました", systemImage: "checkmark.circle")
+                            .font(.subheadline.bold())
+                            .accessibilityIdentifier("practice.examplesComplete")
                     }
                     Divider()
                     Text("タイミング練習").font(.headline)
@@ -250,6 +265,23 @@ struct JumpHelpView: View {
                     Button("閉じる") { dismiss() }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var exampleButtons: some View {
+        ForEach(TimingExampleProgress.sampleFills, id: \.self) { value in
+            let grade = TapTiming.grade(fill: value)
+            Button {
+                fill = value
+                selected = nil
+            } label: {
+                Label(grade.rawValue, systemImage: examples.tried.contains(grade) ? "checkmark.circle.fill" : "circle")
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("practice.example.\(grade.rawValue)")
+            .accessibilityValue(examples.tried.contains(grade) ? "確認済み" : "未確認")
         }
     }
 }

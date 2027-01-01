@@ -135,6 +135,46 @@ final class JumpOnUITests: XCTestCase {
     }
 
     @MainActor
+    func testGuideCanTryThreeExamplesWithoutGameRecord() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let history = app.buttons["home.history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        let count = app.staticTexts["history.todayCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        let before = count.label
+        app.buttons["閉じる"].tap()
+        let help = app.buttons["home.help"]
+        XCTAssertTrue(help.waitForExistence(timeout: 10))
+        help.tap()
+        let tried = app.staticTexts["practice.examplesCount"]
+        XCTAssertTrue(tried.waitForExistence(timeout: 10))
+        for (index, grade) in ["MISS", "GOOD", "PERFECT"].enumerated() {
+            let example = app.buttons["practice.example.\(grade)"]
+            for _ in 0..<3 where !example.isHittable { app.swipeUp() }
+            XCTAssertTrue(example.waitForExistence(timeout: 10))
+            example.tap()
+            let tryButton = app.buttons["practice.exampleTry"]
+            for _ in 0..<3 where !tryButton.isHittable { app.swipeUp() }
+            XCTAssertTrue(tryButton.waitForExistence(timeout: 10))
+            tryButton.tap()
+            XCTAssertEqual(tried.label, "試した判定：\(index + 1) / 3")
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["practice.examplesComplete"].firstMatch.waitForExistence(timeout: 10))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "three-examples"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, before)
+    }
+
+    @MainActor
     func testSlowPracticeDoesNotChangeHistory() {
         continueAfterFailure = false
         let app = XCUIApplication()
