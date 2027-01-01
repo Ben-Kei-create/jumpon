@@ -228,6 +228,26 @@ struct JumpHistory: Codable {
     /// Remove only the recent-play log, not the separately stored progress.
     mutating func clear() { entries.removeAll() }
 
+    struct DaySummary: Identifiable {
+        var id: Date { date }
+        let date: Date
+        let count: Int
+        let targetCount: Int
+        let bestHeight: Double?
+    }
+
+    /// The seven local calendar dates including today, limited to retained history.
+    func recentDays(through date: Date, calendar: Calendar = .current) -> [DaySummary] {
+        let today = calendar.startOfDay(for: date)
+        return (0..<7).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            let daily = entries.filter { calendar.isDate($0.date, inSameDayAs: day) }
+            return DaySummary(date: day, count: daily.count,
+                              targetCount: daily.filter { $0.result.outcome == .targetReached }.count,
+                              bestHeight: daily.map(\.result.maxHeight).filter { $0.isFinite && $0 >= 0 }.max())
+        }
+    }
+
     func count(on date: Date, calendar: Calendar = .current) -> Int {
         entries.filter { calendar.isDate($0.date, inSameDayAs: date) }.count
     }

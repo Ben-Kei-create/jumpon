@@ -292,6 +292,7 @@ struct JumpHistoryView: View {
     var onClear: () -> Void = {}
     @State private var confirmClear = false
     @State private var filter: JumpHistory.Filter = .all
+    @State private var showRecentDays = false
 
     var body: some View {
         NavigationStack {
@@ -306,6 +307,33 @@ struct JumpHistoryView: View {
                     Text("PERFECT：\(history.perfectCount) / \(history.recordedTimingCount) 判定記録")
                     Text("判定を記録せず終了した回や、判定情報のない古い履歴は、判定数に含めていません。")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                Section {
+                    Button {
+                        showRecentDays.toggle()
+                    } label: {
+                        Label(showRecentDays ? "日別記録を閉じる" : "直近7日の日別記録",
+                              systemImage: showRecentDays ? "chevron.up" : "chevron.down")
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("history.recentDays")
+                    if showRecentDays {
+                        Text("今日を含む7日間の保存中の記録だけを集計します。50件の上限や履歴消去により、過去の回数が欠けることがあります。")
+                            .font(.caption)
+                        ForEach(Array(history.recentDays(through: Date()).enumerated()), id: \.element.id) { index, day in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(index == 0 ? "今日" : day.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.headline)
+                                Text("保存分：\(day.count) 回・目標達成：\(day.targetCount) 回")
+                                    .accessibilityIdentifier("history.dayCount.\(index)")
+                                if let best = day.bestHeight {
+                                    Text("最高高度：" + JumpProgress.heightLabel(best))
+                                } else {
+                                    Text("保存中の記録なし").font(.caption)
+                                }
+                            }
+                        }
+                    }
                 }
                 Section("履歴") {
                     Picker("絞り込み", selection: $filter) {

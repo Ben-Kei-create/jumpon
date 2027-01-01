@@ -70,6 +70,22 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(todayCount.waitForExistence(timeout: 10))
         // History is capped at 50 entries. Two ended runs contribute at most two more.
         XCTAssertEqual(count(), min(50, initial + 2))
+        let expectedDailyCount = count()
+        let days = app.buttons["history.recentDays"]
+        XCTAssertTrue(days.waitForExistence(timeout: 10))
+        if !days.isHittable { app.swipeUp() }
+        days.tap()
+        let dailyCount = app.staticTexts["history.dayCount.0"]
+        if !dailyCount.isHittable { app.swipeUp() }
+        XCTAssertTrue(dailyCount.waitForExistence(timeout: 10))
+        XCTAssertTrue(dailyCount.label.hasPrefix("保存分：\(expectedDailyCount) 回"))
+        let dailyScreenshot = XCTAttachment(screenshot: app.screenshot())
+        dailyScreenshot.name = "history-by-day"
+        dailyScreenshot.lifetime = .keepAlways
+        add(dailyScreenshot)
+        if !days.isHittable { app.swipeDown() }
+        XCTAssertTrue(days.isHittable)
+        days.tap()
         app.buttons["history.clear"].tap()
         XCTAssertTrue(app.alerts["プレイ履歴を消去しますか？"].waitForExistence(timeout: 5))
         app.alerts.buttons["キャンセル"].tap()
