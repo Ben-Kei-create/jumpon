@@ -156,6 +156,7 @@ struct SkyMapView: View {
 struct JumpHelpView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("jumpon_timing_haptics_v1") private var hapticsEnabled = true
     @State private var practiceStart: Date?
     @State private var pace: TimingPracticePace = .normal
@@ -164,6 +165,7 @@ struct JumpHelpView: View {
     @State private var selected: TapTiming?
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("10 kmを目指そう").font(.title2.bold())
@@ -210,9 +212,15 @@ struct JumpHelpView: View {
                         Button("練習を中断") { practiceStart = nil }
                     } else {
                         if let practiceResult {
-                            Text("練習判定: " + practiceResult.rawValue).font(.headline)
-                                .accessibilityIdentifier("practice.result")
-                            Text(practiceResult.resultHint)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("練習判定: " + practiceResult.rawValue).font(.headline)
+                                    .accessibilityIdentifier("practice.result")
+                                Text(practiceResult.resultHint)
+                            }
+                            .padding()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.black.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
+                            .id("practice-feedback")
                         }
                         Button("練習を始める") {
                             practiceResult = nil
@@ -226,6 +234,12 @@ struct JumpHelpView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding()
+            }
+            .onChange(of: practiceResult) { _, grade in
+                guard grade != nil else { return }
+                if reduceMotion { proxy.scrollTo("practice-feedback", anchor: .center) }
+                else { withAnimation { proxy.scrollTo("practice-feedback", anchor: .center) } }
+            }
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active { practiceStart = nil }

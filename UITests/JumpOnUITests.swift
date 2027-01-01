@@ -28,6 +28,14 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertFalse(jump.isEnabled)
         pause.tap()
         XCTAssertTrue(jump.isEnabled)
+        // A background/foreground round trip must not silently restart the gauge.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(pause.waitForExistence(timeout: 10))
+        XCTAssertEqual(pause.label, "再開")
+        XCTAssertFalse(jump.isEnabled)
+        pause.tap()
+        XCTAssertTrue(jump.isEnabled)
         let play = XCTAttachment(screenshot: app.screenshot())
         play.name = "play-screen"
         play.lifetime = .keepAlways
@@ -68,6 +76,14 @@ final class JumpOnUITests: XCTestCase {
         historyScreenshot.name = "history-screen"
         historyScreenshot.lifetime = .keepAlways
         add(historyScreenshot)
+        // Persist only the completed records; no guessed values or additional run.
+        let savedCount = count()
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        XCTAssertTrue(todayCount.waitForExistence(timeout: 10))
+        XCTAssertEqual(count(), savedCount)
     }
 
     @MainActor
