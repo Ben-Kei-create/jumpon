@@ -249,6 +249,12 @@ struct JumpRunChecks {
         collection.firstReachDates["fujisan"] = day(21)
         precondition(collection.visibleLandmarks(filter: .discovered, order: .discovery).map(\.id) == ["everest", "fujisan"])
         precondition(collection.visibleLandmarks(filter: .discovered, order: .altitude).map(\.id) == ["fujisan", "everest"])
+        // Older records outside the stage never become current-stage discoveries.
+        precondition(collection.discover("moon"))
+        collection.firstReachDates["moon"] = day(19)
+        let reference = collection.visibleLandmarks(filter: .reference, order: .discovery)
+        precondition(reference.map(\.id) == collection.visibleLandmarks(filter: .reference, order: .altitude).map(\.id))
+        precondition(collection.visibleLandmarks(filter: .all, order: .discovery).prefix(2).map(\.id) == ["everest", "fujisan"])
         summary.clear()
         precondition(summary.entries.isEmpty && summary.bestSavedHeight == nil)
         let cleared = try! JSONDecoder().decode(JumpHistory.self, from: JSONEncoder().encode(summary))

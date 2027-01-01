@@ -85,8 +85,11 @@ struct Observatory: Codable {
         }
         return filtered.sorted { lhs, rhs in
             if order == .discovery {
-                let left = firstReachDates[lhs.id] ?? .distantFuture
-                let right = firstReachDates[rhs.id] ?? .distantFuture
+                // Reference points and undiscovered landmarks have no current-stage discovery date.
+                let left = lhs.altitude <= JumpProgress.stageGoal && discoveredLandmarks.contains(lhs.id)
+                    ? firstReachDates[lhs.id] ?? .distantFuture : .distantFuture
+                let right = rhs.altitude <= JumpProgress.stageGoal && discoveredLandmarks.contains(rhs.id)
+                    ? firstReachDates[rhs.id] ?? .distantFuture : .distantFuture
                 if left != right { return left < right }
             }
             if lhs.altitude != rhs.altitude { return lhs.altitude < rhs.altitude }

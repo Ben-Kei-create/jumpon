@@ -41,23 +41,70 @@ struct ObservatoryView: View {
 
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("図鑑の表示").font(.headline)
-                                Picker("絞り込み", selection: $filter) {
-                                    ForEach(Observatory.CollectionFilter.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                                Text("絞り込み").font(.subheadline.weight(.medium))
+                                Menu {
+                                    ForEach(Observatory.CollectionFilter.allCases, id: \.self) { item in
+                                        Button {
+                                            filter = item
+                                        } label: {
+                                            if filter == item { Label(item.rawValue, systemImage: "checkmark") }
+                                            else { Text(item.rawValue) }
+                                        }
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text(filter.rawValue)
+                                        Spacer()
+                                        Image(systemName: "chevron.up.chevron.down")
+                                    }
+                                    .frame(minHeight: 44)
                                 }
+                                .buttonStyle(.bordered)
+                                .accessibilityLabel("絞り込み")
+                                .accessibilityValue(filter.rawValue)
                                 .accessibilityIdentifier("observatory.filter")
-                                Picker("並び順", selection: $order) {
-                                    ForEach(Observatory.CollectionOrder.allCases, id: \.self) { item in Text(item.rawValue).tag(item) }
+                                Text("並び順").font(.subheadline.weight(.medium))
+                                Menu {
+                                    ForEach(Observatory.CollectionOrder.allCases, id: \.self) { item in
+                                        Button {
+                                            order = item
+                                        } label: {
+                                            if order == item { Label(item.rawValue, systemImage: "checkmark") }
+                                            else { Text(item.rawValue) }
+                                        }
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text(order.rawValue)
+                                        Spacer()
+                                        Image(systemName: "chevron.up.chevron.down")
+                                    }
+                                    .frame(minHeight: 44)
                                 }
-                                Text("\(visible.count) 件表示").font(.caption)
+                                .buttonStyle(.bordered)
+                                .accessibilityLabel("並び順")
+                                .accessibilityValue(order.rawValue)
+                                .accessibilityIdentifier("observatory.order")
+                                Text("\(visible.count) 件表示")
+                                    .font(.caption)
+                                    .accessibilityIdentifier("observatory.visibleCount")
+                                if filter == .reference {
+                                    Text("参考地点は10 kmの範囲外で、図鑑完成度や発見回数には含まれません。")
+                                        .font(.caption)
+                                        .accessibilityIdentifier("observatory.referenceNote")
+                                }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             if visible.isEmpty {
                                 Text("表示条件に合う地点はありません。").foregroundStyle(.secondary)
+                                Button("すべて表示") { filter = .all }
+                                    .buttonStyle(.bordered)
+                                    .frame(minHeight: 44)
                             } else {
                                 LazyVGrid(columns: [GridItem(dynamicTypeSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: 150))], spacing: 16) {
                                     ForEach(visible) { landmark in
                                         LandmarkCard(landmark: landmark,
-                                                     isDiscovered: observatory.isDiscovered(landmark.id),
+                                                     isDiscovered: landmark.altitude <= JumpProgress.stageGoal && observatory.isDiscovered(landmark.id),
                                                      firstReach: observatory.observatory.firstReachDates[landmark.id],
                                                      reachCount: observatory.observatory.totalReaches[landmark.id] ?? 0)
                                     }

@@ -192,6 +192,41 @@ final class JumpOnUITests: XCTestCase {
     }
 
     @MainActor
+    func testObservatoryReferenceFilterAndOrder() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let observatory = app.buttons["home.observatory"]
+        XCTAssertTrue(observatory.waitForExistence(timeout: 10))
+        observatory.tap()
+        let filter = app.buttons["observatory.filter"]
+        let order = app.buttons["observatory.order"]
+        let count = app.staticTexts["observatory.visibleCount"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, "15 件表示")
+        filter.tap()
+        let reference = app.buttons["参考地点"]
+        XCTAssertTrue(reference.waitForExistence(timeout: 5))
+        reference.tap()
+        XCTAssertEqual(count.label, "13 件表示")
+        XCTAssertTrue(app.staticTexts["observatory.referenceNote"].exists)
+        order.tap()
+        let dated = app.buttons["発見日順"]
+        XCTAssertTrue(dated.waitForExistence(timeout: 5))
+        dated.tap()
+        XCTAssertEqual(count.label, "13 件表示")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "observatory-reference-filter"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        filter.tap()
+        app.buttons["すべて"].tap()
+        XCTAssertEqual(count.label, "15 件表示")
+        XCTAssertFalse(app.staticTexts["observatory.referenceNote"].exists)
+    }
+
+    @MainActor
     func testGuideCanTryThreeExamplesWithoutGameRecord() {
         continueAfterFailure = false
         let app = XCUIApplication()
