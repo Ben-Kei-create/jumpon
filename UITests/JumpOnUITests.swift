@@ -255,6 +255,35 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["遊び方"].waitForExistence(timeout: 10))
         app.buttons["閉じる"].tap()
         XCTAssertTrue(start.isHittable)
+        start.tap()
+        let jump = app.buttons["play.jump"]
+        let finish = app.buttons["play.finish"]
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        XCTAssertTrue(jump.isHittable)
+        XCTAssertTrue(finish.isHittable)
+        let play = XCTAttachment(screenshot: app.screenshot())
+        play.name = "large-text-play"
+        play.lifetime = .keepAlways
+        add(play)
+        finish.tap()
+        let retry = app.buttons["result.retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
+        XCTAssertTrue(retry.isHittable)
+        let percent = app.staticTexts["result.progressPercent"]
+        for _ in 0..<4 where !percent.isHittable { app.swipeUp() }
+        XCTAssertTrue(percent.isHittable)
+        XCTAssertEqual(percent.label, "0%")
+        XCTAssertTrue(retry.isHittable)
+        let result = XCTAttachment(screenshot: app.screenshot())
+        result.name = "large-text-result"
+        result.lifetime = .keepAlways
+        add(result)
+        let back = app.buttons["result.map"]
+        for _ in 0..<5 where !back.isHittable { app.swipeUp() }
+        XCTAssertTrue(back.isHittable)
+        back.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.isHittable)
     }
 
     @MainActor

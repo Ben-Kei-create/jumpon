@@ -2,6 +2,7 @@ import SwiftUI
 
 /// リザルト画面
 struct ResultScreen: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let height: Double
     let label: String
     let comment: String
@@ -44,9 +45,10 @@ struct ResultScreen: View {
                         Text("このステージの到達点をすべて達成").font(.headline)
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack {
+                        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+                        layout {
                             Text("今回の目標達成率").font(.caption)
-                            Spacer()
+                            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
                             Text(JumpProgress(bestHeight: height).goalPercentLabel)
                                 .font(.subheadline.monospacedDigit().bold())
                                 .accessibilityIdentifier("result.progressPercent")
@@ -122,6 +124,13 @@ struct ResultScreen: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(spacing: 8) {
+                            mapButton
+                            shareButton
+                        }
+                        .padding(.horizontal, 16)
+                    }
                 }
                 .padding(.vertical, 24)
             }
@@ -134,9 +143,11 @@ struct ResultScreen: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("result.retry")
-                    ViewThatFits(in: .horizontal) {
-                        HStack { mapButton; shareButton }
-                        VStack(spacing: 8) { mapButton; shareButton }
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        ViewThatFits(in: .horizontal) {
+                            HStack { mapButton; shareButton }
+                            VStack(spacing: 8) { mapButton; shareButton }
+                        }
                     }
                 }
                 .padding(16)

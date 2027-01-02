@@ -5,6 +5,7 @@ import UIKit
 @MainActor
 struct JumponGameView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("jumpon_timing_haptics_v1") private var hapticsEnabled = true
     @ObservedObject var streakManager: StreakManager
@@ -37,7 +38,7 @@ struct JumponGameView: View {
                         .accessibilityValue(physics.altitude.isFinite ? JumpProgress.heightLabel(physics.altitude) : "不明")
                     Text(paused ? "一時停止中" : message)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.black.opacity(0.75))
 
                     Text("このステージの目標: 10 km").font(.caption)
                     ProgressView(value: JumpProgress(bestHeight: run.maxHeight).goalFraction)
@@ -51,7 +52,7 @@ struct JumponGameView: View {
                             .background(.black, in: RoundedRectangle(cornerRadius: 8))
                     }
                     playfield
-                        .frame(height: CGFloat(JumpPlayfieldLayout.panelHeight(availableHeight: Double(geometry.size.height))))
+                        .frame(height: dynamicTypeSize.isAccessibilitySize ? 132 : CGFloat(JumpPlayfieldLayout.panelHeight(availableHeight: Double(geometry.size.height))))
                 }
                 .padding(16)
                 .frame(maxWidth: 540)
@@ -60,7 +61,8 @@ struct JumponGameView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 8) {
                     timingControls
-                    Button("終了して記録を見る") { finish(.endedByPlayer) }
+                    Button(dynamicTypeSize.isAccessibilitySize ? "終了・記録" : "終了して記録を見る") { finish(.endedByPlayer) }
+                        .accessibilityLabel("終了して記録を見る")
                         .accessibilityIdentifier("play.finish")
                         .buttonStyle(.bordered)
                         .controlSize(.large)
