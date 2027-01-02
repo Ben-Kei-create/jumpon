@@ -90,6 +90,31 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(app.alerts["プレイ履歴を消去しますか？"].waitForExistence(timeout: 5))
         app.alerts.buttons["キャンセル"].tap()
         XCTAssertEqual(count(), min(50, initial + 2))
+        let filter = app.buttons["history.filter"]
+        for _ in 0..<3 where !filter.isHittable { app.swipeUp() }
+        XCTAssertTrue(filter.isHittable)
+        let visibleCount = app.staticTexts["history.visibleCount"]
+        XCTAssertTrue(visibleCount.waitForExistence(timeout: 5))
+        let allCountLabel = visibleCount.label
+        filter.tap()
+        let unknown = app.buttons["判定情報なし"]
+        XCTAssertTrue(unknown.waitForExistence(timeout: 5))
+        unknown.tap()
+        let parts = visibleCount.label.split(separator: "/")
+        XCTAssertEqual(parts.count, 2)
+        let filteredCount = Int(parts[0].trimmingCharacters(in: .whitespaces)) ?? 0
+        XCTAssertGreaterThanOrEqual(filteredCount, 1)
+        XCTAssertTrue(allCountLabel.hasSuffix(String(parts[1])))
+        let filterScreenshot = XCTAttachment(screenshot: app.screenshot())
+        filterScreenshot.name = "history-unrecorded-filter"
+        filterScreenshot.lifetime = .keepAlways
+        add(filterScreenshot)
+        filter.tap()
+        app.buttons["すべて"].tap()
+        XCTAssertEqual(visibleCount.label, allCountLabel)
+        for _ in 0..<3 where !todayCount.isHittable { app.swipeDown() }
+        XCTAssertTrue(todayCount.isHittable)
+        XCTAssertEqual(count(), expectedDailyCount)
         let historyScreenshot = XCTAttachment(screenshot: app.screenshot())
         historyScreenshot.name = "history-screen"
         historyScreenshot.lifetime = .keepAlways

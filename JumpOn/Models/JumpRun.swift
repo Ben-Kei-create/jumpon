@@ -201,12 +201,18 @@ struct JumpHistory: Codable {
         case all = "すべて"
         case target = "目標達成"
         case perfect = "PERFECT"
+        case good = "GOOD"
+        case miss = "MISS"
+        case unrecorded = "判定情報なし"
 
         func matches(_ entry: Entry) -> Bool {
             switch self {
             case .all: return true
             case .target: return entry.result.outcome == .targetReached
             case .perfect: return entry.result.timing == .perfect
+            case .good: return entry.result.timing == .good
+            case .miss: return entry.result.timing == .miss
+            case .unrecorded: return entry.result.timing == nil
             }
         }
     }

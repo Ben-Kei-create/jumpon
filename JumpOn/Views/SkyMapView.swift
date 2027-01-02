@@ -353,21 +353,53 @@ struct JumpHistoryView: View {
                     }
                 }
                 Section("履歴") {
-                    Picker("絞り込み", selection: $filter) {
-                        ForEach(JumpHistory.Filter.allCases, id: \.self) { filter in
-                            Text(filter.rawValue).tag(filter)
+                    Menu {
+                        ForEach(JumpHistory.Filter.allCases, id: \.self) { option in
+                            Button {
+                                filter = option
+                            } label: {
+                                if filter == option {
+                                    Label(option.rawValue, systemImage: "checkmark")
+                                } else {
+                                    Text(option.rawValue)
+                                }
+                            }
                         }
+                    } label: {
+                        ViewThatFits(in: .horizontal) {
+                            HStack {
+                                Text("絞り込み")
+                                Spacer()
+                                Label(filter.rawValue, systemImage: "chevron.up.chevron.down")
+                            }
+                            VStack(alignment: .leading) {
+                                Text("絞り込み")
+                                Label(filter.rawValue, systemImage: "chevron.up.chevron.down")
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minHeight: 44)
                     }
+                    .accessibilityLabel("履歴の絞り込み")
+                    .accessibilityValue(filter.rawValue)
+                    .accessibilityIdentifier("history.filter")
                     let visible = history.matching(filter)
+                    Text("\(visible.count) / \(history.entries.count) 件表示")
+                        .font(.subheadline)
+                        .accessibilityIdentifier("history.visibleCount")
                     if visible.isEmpty {
                         Text(history.entries.isEmpty ? "まだプレイ記録はありません。" : "条件に合う記録はありません。")
                             .foregroundStyle(.secondary)
+                        if !history.entries.isEmpty {
+                            Button("すべての記録を表示") { filter = .all }
+                                .frame(minHeight: 44)
+                        }
                     }
                     ForEach(visible) { entry in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(JumpProgress.heightLabel(entry.result.maxHeight)).font(.headline)
                             Text(entry.result.outcome.label)
-                            if let timing = entry.result.timing { Text("判定: " + timing.rawValue) }
+                            Text("判定: " + (entry.result.timing?.rawValue ?? "情報なし"))
                             Text(entry.date.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
