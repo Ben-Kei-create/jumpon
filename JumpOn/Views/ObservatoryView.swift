@@ -35,12 +35,29 @@ struct ObservatoryView: View {
                             .buttonStyle(.bordered)
                             .accessibilityIdentifier("observatory.quiz")
                             if showReview {
-                                ScienceReviewView { lastScienceAnswer = $0 }
-                                    .id("science-start")
+                                ScienceReviewView(
+                                    onAnswer: { lastScienceAnswer = $0 },
+                                    onGoCollection: {
+                                        if reduceMotion { proxy.scrollTo("collection-start", anchor: .top) }
+                                        else { withAnimation { proxy.scrollTo("collection-start", anchor: .top) } }
+                                    }
+                                )
+                                .id("science-start")
                             }
 
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("図鑑の表示").font(.headline)
+                                if showReview {
+                                    Button {
+                                        if reduceMotion { proxy.scrollTo("science-start", anchor: .top) }
+                                        else { withAnimation { proxy.scrollTo("science-start", anchor: .top) } }
+                                    } label: {
+                                        Label("クイズへ戻る", systemImage: "arrow.up")
+                                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .accessibilityIdentifier("observatory.goQuiz")
+                                }
                                 Text("絞り込み").font(.subheadline.weight(.medium))
                                 Menu {
                                     ForEach(Observatory.CollectionFilter.allCases, id: \.self) { item in
@@ -125,23 +142,6 @@ struct ObservatoryView: View {
                         }
                         .padding()
                     }
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if showReview {
-                            VStack(spacing: 0) {
-                                Divider()
-                                Group {
-                                    if dynamicTypeSize.isAccessibilitySize {
-                                        VStack(spacing: 6) { reviewNavigation(proxy: proxy) }
-                                    } else {
-                                        HStack(spacing: 12) { reviewNavigation(proxy: proxy) }
-                                    }
-                                }
-                                .padding(.horizontal)
-                                .padding(.vertical, 8)
-                            }
-                            .background(.background)
-                        }
-                    }
                     .onChange(of: lastScienceAnswer) { _, id in
                         guard showReview else { return }
                         let anchor = id.map { "science-feedback-\($0)" } ?? "science-start"
@@ -161,29 +161,6 @@ struct ObservatoryView: View {
                 }
             }
         }
-    }
-
-    /// Keep these visible while the quiz is open, without relying on toolbar menu hit testing.
-    @ViewBuilder
-    private func reviewNavigation(proxy: ScrollViewProxy) -> some View {
-        Button {
-            if reduceMotion { proxy.scrollTo("collection-start", anchor: .top) }
-            else { withAnimation { proxy.scrollTo("collection-start", anchor: .top) } }
-        } label: {
-            Text("図鑑へ")
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("observatory.goCollection")
-        Button {
-            if reduceMotion { proxy.scrollTo("science-start", anchor: .top) }
-            else { withAnimation { proxy.scrollTo("science-start", anchor: .top) } }
-        } label: {
-            Text("クイズへ戻る")
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityIdentifier("observatory.goQuiz")
     }
 
     // MARK: - Progress Section
@@ -297,6 +274,7 @@ struct LandmarkCard: View {
 struct ScienceReviewView: View {
     @State private var review = ScienceReview()
     var onAnswer: (String?) -> Void = { _ in }
+    var onGoCollection: () -> Void = {}
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -349,6 +327,12 @@ struct ScienceReviewView: View {
                             }
                             Text(question.explanation).font(.body)
                                 .accessibilityIdentifier("science.explanation.\(question.id)")
+                            Button(action: onGoCollection) {
+                                Label("図鑑で確かめる", systemImage: "book")
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("science.goCollection.\(question.id)")
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .id("science-feedback-\(question.id)")

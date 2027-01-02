@@ -188,8 +188,9 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(quiz.waitForExistence(timeout: 10))
         quiz.tap()
         let answer = app.buttons["science.choice.units.2"]
-        if !answer.isHittable { app.swipeUp() }
+        for _ in 0..<3 where !answer.isHittable { app.swipeUp() }
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        XCTAssertTrue(answer.isHittable)
         answer.tap()
         let feedback = app.staticTexts["science.feedback.units"]
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
@@ -207,14 +208,14 @@ final class JumpOnUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         // Read the collection without closing or losing the in-progress optional quiz.
-        let goCollection = app.buttons["observatory.goCollection"]
+        let goCollection = app.buttons["science.goCollection.units"]
         let goQuiz = app.buttons["observatory.goQuiz"]
         XCTAssertTrue(goCollection.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !goCollection.isHittable { app.swipeUp() }
         XCTAssertTrue(goCollection.isHittable)
-        XCTAssertTrue(goQuiz.isHittable)
         goCollection.tap()
         let collectionFilter = app.buttons["observatory.filter"]
-        let collectionVisible = NSPredicate { _, _ in collectionFilter.isHittable }
+        let collectionVisible = NSPredicate { _, _ in collectionFilter.isHittable && goQuiz.isHittable }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: collectionVisible, object: collectionFilter)], timeout: 10), .completed)
         let collectionScreenshot = XCTAttachment(screenshot: app.screenshot())
         collectionScreenshot.name = "observatory-collection-during-quiz"
