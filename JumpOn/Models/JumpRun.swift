@@ -224,6 +224,21 @@ struct JumpHistory: Codable {
     var perfectCount: Int { matching(.perfect).count }
     var recordedTimingCount: Int { entries.filter { $0.result.timing != nil }.count }
 
+    /// Counts saved entries, not individual taps or all-time totals.
+    struct TimingBreakdown: Equatable {
+        let perfect: Int
+        let good: Int
+        let miss: Int
+        let unrecorded: Int
+        var recorded: Int { perfect + good + miss }
+        var total: Int { recorded + unrecorded }
+    }
+
+    var timingBreakdown: TimingBreakdown {
+        .init(perfect: matching(.perfect).count, good: matching(.good).count,
+              miss: matching(.miss).count, unrecorded: matching(.unrecorded).count)
+    }
+
     mutating func record(id: UUID, date: Date, result: JumpRun.Result) {
         guard result.maxHeight.isFinite, result.maxHeight >= 0,
               !entries.contains(where: { $0.id == id }) else { return }

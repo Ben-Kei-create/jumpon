@@ -71,6 +71,32 @@ final class JumpOnUITests: XCTestCase {
         // History is capped at 50 entries. Two ended runs contribute at most two more.
         XCTAssertEqual(count(), min(50, initial + 2))
         let expectedDailyCount = count()
+        let breakdownButton = app.buttons["history.timingBreakdown"]
+        for _ in 0..<3 where !breakdownButton.isHittable { app.swipeUp() }
+        XCTAssertTrue(breakdownButton.isHittable)
+        breakdownButton.tap()
+        func breakdownCount(_ key: String) -> Int {
+            let label = app.staticTexts["history.timing." + key]
+            for _ in 0..<3 where !label.isHittable { app.swipeUp() }
+            XCTAssertTrue(label.waitForExistence(timeout: 5))
+            let number = Int(label.label.components(separatedBy: CharacterSet.decimalDigits.inverted).joined()) ?? -1
+            XCTAssertGreaterThanOrEqual(number, 0)
+            return number
+        }
+        let perfectCount = breakdownCount("perfect")
+        let goodCount = breakdownCount("good")
+        let missCount = breakdownCount("miss")
+        let unknownCount = breakdownCount("unrecorded")
+        let totalCount = breakdownCount("total")
+        XCTAssertEqual(perfectCount + goodCount + missCount + unknownCount, totalCount)
+        XCTAssertGreaterThanOrEqual(unknownCount, 1)
+        let breakdownScreenshot = XCTAttachment(screenshot: app.screenshot())
+        breakdownScreenshot.name = "history-timing-breakdown"
+        breakdownScreenshot.lifetime = .keepAlways
+        add(breakdownScreenshot)
+        for _ in 0..<3 where !breakdownButton.isHittable { app.swipeDown() }
+        XCTAssertTrue(breakdownButton.isHittable)
+        breakdownButton.tap()
         let days = app.buttons["history.recentDays"]
         XCTAssertTrue(days.waitForExistence(timeout: 10))
         if !days.isHittable { app.swipeUp() }
@@ -104,6 +130,8 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertEqual(parts.count, 2)
         let filteredCount = Int(parts[0].trimmingCharacters(in: .whitespaces)) ?? 0
         XCTAssertGreaterThanOrEqual(filteredCount, 1)
+        XCTAssertEqual(filteredCount, unknownCount)
+        XCTAssertEqual(Int(parts[1].components(separatedBy: CharacterSet.decimalDigits.inverted).joined()), totalCount)
         XCTAssertTrue(allCountLabel.hasSuffix(String(parts[1])))
         let filterScreenshot = XCTAttachment(screenshot: app.screenshot())
         filterScreenshot.name = "history-unrecorded-filter"

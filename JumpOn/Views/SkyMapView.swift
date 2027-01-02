@@ -332,6 +332,7 @@ struct JumpHistoryView: View {
     @State private var confirmClear = false
     @State private var filter: JumpHistory.Filter = .all
     @State private var showRecentDays = false
+    @State private var showTimingBreakdown = false
 
     var body: some View {
         NavigationStack {
@@ -346,6 +347,30 @@ struct JumpHistoryView: View {
                     Text("PERFECT：\(history.perfectCount) / \(history.recordedTimingCount) 判定記録")
                     Text("判定を記録せず終了した回や、判定情報のない古い履歴は、判定数に含めていません。")
                         .font(.caption).foregroundStyle(.secondary)
+                    Button {
+                        showTimingBreakdown.toggle()
+                    } label: {
+                        Label(showTimingBreakdown ? "判定の内訳を閉じる" : "判定の内訳を見る",
+                              systemImage: showTimingBreakdown ? "chevron.up" : "chevron.down")
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("history.timingBreakdown")
+                    if showTimingBreakdown {
+                        let breakdown = history.timingBreakdown
+                        Text("PERFECT：\(breakdown.perfect) 回")
+                            .accessibilityIdentifier("history.timing.perfect")
+                        Text("GOOD：\(breakdown.good) 回")
+                            .accessibilityIdentifier("history.timing.good")
+                        Text("MISS：\(breakdown.miss) 回")
+                            .accessibilityIdentifier("history.timing.miss")
+                        Text("判定情報なし：\(breakdown.unrecorded) 回")
+                            .accessibilityIdentifier("history.timing.unrecorded")
+                        Text("合計：\(breakdown.total) 回")
+                            .accessibilityIdentifier("history.timing.total")
+                        Text("1回のプレイにつき、保存された判定を1件として数えています。練習や全期間の判定数ではありません。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Section {
                     Button {
