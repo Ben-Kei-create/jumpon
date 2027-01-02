@@ -227,6 +227,37 @@ final class JumpOnUITests: XCTestCase {
     }
 
     @MainActor
+    func testLargeTextHomeNavigationRemainsReachable() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-jumpon-ui-large-text"]
+        app.launch()
+        let start = app.buttons["home.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertTrue(start.isHittable)
+        let mapHeading = app.staticTexts["home.accessibleMap"]
+        let help = app.buttons["home.help"]
+        let history = app.buttons["home.history"]
+        for _ in 0..<4 where !history.isHittable { app.swipeUp() }
+        XCTAssertTrue(history.isHittable)
+        XCTAssertTrue(mapHeading.exists)
+        XCTAssertTrue(start.isHittable)
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "large-text-home"
+        picture.lifetime = .keepAlways
+        add(picture)
+        history.tap()
+        XCTAssertTrue(app.navigationBars["プレイ記録"].waitForExistence(timeout: 10))
+        app.buttons["閉じる"].tap()
+        for _ in 0..<4 where !help.isHittable { app.swipeDown() }
+        XCTAssertTrue(help.isHittable)
+        help.tap()
+        XCTAssertTrue(app.navigationBars["遊び方"].waitForExistence(timeout: 10))
+        app.buttons["閉じる"].tap()
+        XCTAssertTrue(start.isHittable)
+    }
+
+    @MainActor
     func testGuideCanTryThreeExamplesWithoutGameRecord() {
         continueAfterFailure = false
         let app = XCUIApplication()

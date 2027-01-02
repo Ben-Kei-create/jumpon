@@ -4,6 +4,7 @@ import SwiftUI
 struct MapNodeView: View {
     let node: MapNode
     let isCurrentPosition: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     
     private var lineWidth: CGFloat {
         node.isReached ? 1.5 : 1.0
@@ -19,11 +20,12 @@ struct MapNodeView: View {
     }
     
     var body: some View {
-        HStack(spacing: 16) {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
             // 棒人間（現在地の場合のみ）
             if isCurrentPosition {
                 StickmanView()
-            } else {
+            } else if !dynamicTypeSize.isAccessibilitySize {
                 Color.clear
                     .frame(width: 40, height: 55)
             }
@@ -45,7 +47,7 @@ struct MapNodeView: View {
                 }
             }
             
-            Spacer()
+            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
             if node.isReached { Image(systemName: "checkmark.circle.fill").foregroundStyle(.black) }
         }
     }

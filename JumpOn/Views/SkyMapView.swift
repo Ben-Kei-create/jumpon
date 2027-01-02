@@ -3,6 +3,7 @@ import SwiftUI
 /// 白い虚無のマップ - メインホーム画面
 struct SkyMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var bestHeight: Double = 0
     var streakDays: Int = 0
     private var progress: JumpProgress { JumpProgress(bestHeight: bestHeight) }
@@ -22,76 +23,101 @@ struct SkyMapView: View {
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // ステータスバー
-                statusBar
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("ステージ目標 10 km").font(.caption.weight(.semibold))
-                    ProgressView(value: progress.goalFraction).tint(.black)
-                        .accessibilityLabel("ステージ目標への進捗")
-                    if let next = MapNode.nextMilestone(after: progress.bestHeight),
-                       let remaining = next.remainingMeters(after: progress.bestHeight) {
-                        Text("次の到達点：\(next.name)まで \(remaining) m")
-                            .font(.subheadline.weight(.medium))
-                    } else {
-                        Text("全到達点を達成！").font(.subheadline.bold())
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Avoid compressing the map and navigation into a fixed-height stack.
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            statusBar
+                            goalSummary
+                            navigationButtons
+                            Text("到達点マップ")
+                                .font(.headline)
+                                .padding(.horizontal, 24)
+                                .accessibilityIdentifier("home.accessibleMap")
+                            mapContent
+                        }
+                        .padding(.vertical, 12)
                     }
-                    Text(progress.goalFraction >= 1 ? "10 kmの目標達成！" : "10 kmまで " + String(format: "%.0f m", (JumpProgress.stageGoal - progress.bestHeight).rounded(.up)))
-                        .font(.caption).foregroundStyle(.black.opacity(0.7))
-                }
-                .padding(.horizontal, 24)
-                .padding(.bottom, 10)
-                
-                // マップエリア（縦スクロール）
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        mapContent.padding(.vertical, 28)
-                    }
-                    .onAppear {
-                        // 現在地にスクロール
-                        if reduceMotion {
-                            proxy.scrollTo(nodes[currentNodeIndex].id, anchor: .center)
-                        } else {
-                            withAnimation { proxy.scrollTo(nodes[currentNodeIndex].id, anchor: .center) }
+                } else {
+                    statusBar
+                    goalSummary
+                    ScrollViewReader { proxy in
+                        ScrollView(.vertical, showsIndicators: false) {
+                            mapContent.padding(.vertical, 28)
+                        }
+                        .onAppear {
+                            if reduceMotion {
+                                proxy.scrollTo(nodes[currentNodeIndex].id, anchor: .center)
+                            } else {
+                                withAnimation { proxy.scrollTo(nodes[currentNodeIndex].id, anchor: .center) }
+                            }
                         }
                     }
+                    navigationButtons
                 }
-                
-                // 「飛ぶ」ボタン
-                HStack {
-                    Button("遊び方", action: onHelp).accessibilityIdentifier("home.help")
-                    Button("観測所", action: onObservatory).accessibilityIdentifier("home.observatory")
-                    Button("記録", action: onHistory).accessibilityIdentifier("home.history")
-                }
-                .buttonStyle(.bordered)
-                .tint(.black)
-                .controlSize(.large)
-                .padding(.bottom, 8)
                 jumpButton
             }
-            
         }
     }
 
-    // MARK: - ステータスバー
+    private var goalSummary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("ステージ目標 10 km").font(.caption.weight(.semibold))
+            ProgressView(value: progress.goalFraction).tint(.black)
+                .accessibilityLabel("ステージ目標への進捗")
+            if let next = MapNode.nextMilestone(after: progress.bestHeight),
+               let remaining = next.remainingMeters(after: progress.bestHeight) {
+                Text("次の到達点：\(next.name)まで \(remaining) m")
+                    .font(.subheadline.weight(.medium))
+            } else {
+                Text("全到達点を達成！").font(.subheadline.bold())
+            }
+            Text(progress.goalFraction >= 1 ? "10 kmの目標達成！" : "10 kmまで " + String(format: "%.0f m", (JumpProgress.stageGoal - progress.bestHeight).rounded(.up)))
+                .font(.caption).foregroundStyle(.black.opacity(0.7))
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 10)
+    }
+
+    private var navigationButtons: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            Button(action: onHelp) { Text("遊び方").frame(minHeight: 44) }
+                .accessibilityIdentifier("home.help")
+            Button(action: onObservatory) { Text("観測所").frame(minHeight: 44) }
+                .accessibilityIdentifier("home.observatory")
+            Button(action: onHistory) { Text("記録").frame(minHeight: 44) }
+                .accessibilityIdentifier("home.history")
+        }
+        .buttonStyle(.bordered)
+        .tint(.black)
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 8)
+    }
+
     private var statusBar: some View {
-        HStack {
-            Text("最高高度")
-                .font(.system(size: 10, weight: .thin))
-            Text(formatAltitude(Int(min(progress.bestHeight, Double(Int32.max)))))
-                .font(.system(size: 12, weight: .light))
-            
-            Spacer()
-            
-            Text("連続記録")
-                .font(.system(size: 10, weight: .thin))
-            Text("\(streakDays)日")
-                .font(.system(size: 12, weight: .light))
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout())
+        return layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("最高高度").font(.caption)
+                Text(JumpProgress.heightLabel(progress.bestHeight)).font(.subheadline.monospacedDigit().weight(.medium))
+                    .accessibilityIdentifier("home.best")
+            }
+            .accessibilityElement(children: .combine)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer() }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("連続記録").font(.caption)
+                Text("\(streakDays)日").font(.subheadline.monospacedDigit().weight(.medium))
+            }
+            .accessibilityElement(children: .combine)
         }
         .foregroundColor(.black)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
     }
-    
+
     // MARK: - マップコンテンツ
     private var mapContent: some View {
         VStack(spacing: 0) {
@@ -122,10 +148,10 @@ struct SkyMapView: View {
     private var jumpButton: some View {
         Button(action: onStartGame) {
             Text("すぐ遊ぶ")
-                .font(.system(size: 24, weight: .thin))
+                .font(.title2.weight(.medium))
                 .foregroundColor(.black)
                 .frame(maxWidth: .infinity)
-                .frame(height: 60)
+                .frame(minHeight: 60)
                 .overlay(
                     RoundedRectangle(cornerRadius: 0)
                         .stroke(Color.black, lineWidth: 1)
@@ -136,16 +162,7 @@ struct SkyMapView: View {
         .padding(.bottom, 20)
     }
     
-    // MARK: - ヘルパー
-    private func formatAltitude(_ meters: Int) -> String {
-        if meters >= 1_000_000 {
-            return String(format: "%.0f km", Double(meters) / 1000)
-        } else if meters >= 1000 {
-            return String(format: "%.1f km", Double(meters) / 1000)
-        } else {
-            return "\(meters) m"
-        }
-    }
+
 }
 
 #Preview {
