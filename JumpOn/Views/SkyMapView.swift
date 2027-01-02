@@ -261,7 +261,18 @@ struct JumpHelpView: View {
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("practice.start")
                     }
-                    Toggle("ゲーム判定の振動", isOn: $hapticsEnabled)
+                    Divider()
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("振動の設定").font(.headline)
+                        Toggle("ゲーム判定の振動", isOn: $hapticsEnabled)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("settings.haptics")
+                        Text(hapticsEnabled ? "通常プレイの判定を振動でもお知らせします。" : "通常プレイの判定は画面表示だけでお知らせします。")
+                            .accessibilityIdentifier("settings.hapticsDescription")
+                        Text("この設定を変えてもプレイ記録や判定は変わりません。端末に保存されます。")
+                            .font(.caption)
+                    }
+                    .id("help-settings")
                     Text("実際の運動を再現するシミュレーションではなく、タイミングで遊ぶゲームです。")
                         .foregroundStyle(.secondary)
                 }
@@ -271,6 +282,17 @@ struct JumpHelpView: View {
                 guard grade != nil else { return }
                 if reduceMotion { proxy.scrollTo("practice-feedback", anchor: .center) }
                 else { withAnimation { proxy.scrollTo("practice-feedback", anchor: .center) } }
+            }
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button {
+                        if reduceMotion { proxy.scrollTo("help-settings", anchor: .bottom) }
+                        else { withAnimation { proxy.scrollTo("help-settings", anchor: .bottom) } }
+                    } label: {
+                        Label("振動設定", systemImage: "gearshape")
+                    }
+                    .accessibilityIdentifier("settings.jump")
+                }
             }
             }
             .onChange(of: scenePhase) { _, phase in

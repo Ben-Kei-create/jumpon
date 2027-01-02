@@ -390,4 +390,54 @@ final class JumpOnUITests: XCTestCase {
         XCTAssertTrue(count.waitForExistence(timeout: 10))
         XCTAssertEqual(count.label, before)
     }
+
+    @MainActor
+    func testHapticPreferencePersistsWithoutChangingGameHistory() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let history = app.buttons["home.history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
+        history.tap()
+        let count = app.staticTexts["history.todayCount"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        let before = count.label
+        app.buttons["閉じる"].tap()
+
+        let help = app.buttons["home.help"]
+        let settings = app.buttons["settings.jump"]
+        let vibration = app.switches["settings.haptics"]
+        let description = app.staticTexts["settings.hapticsDescription"]
+        func openSettings() {
+            XCTAssertTrue(help.waitForExistence(timeout: 10))
+            help.tap()
+            XCTAssertTrue(settings.waitForExistence(timeout: 10))
+            settings.tap()
+            XCTAssertTrue(vibration.waitForExistence(timeout: 10))
+            XCTAssertTrue(vibration.isHittable)
+            XCTAssertTrue(description.waitForExistence(timeout: 5))
+        }
+        openSettings()
+        let original = vibration.value as? String
+        XCTAssertTrue(original == "0" || original == "1")
+        let changed = original == "1" ? "0" : "1"
+        vibration.tap()
+        XCTAssertEqual(vibration.value as? String, changed)
+        XCTAssertTrue(description.label.contains(changed == "0" ? "画面表示だけ" : "振動でも"))
+        app.terminate()
+        app.launch()
+        openSettings()
+        XCTAssertEqual(vibration.value as? String, changed)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "settings-persisted"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        vibration.tap()
+        XCTAssertEqual(vibration.value as? String, original)
+        app.buttons["閉じる"].tap()
+        history.tap()
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        XCTAssertEqual(count.label, before)
+    }
+
 }
