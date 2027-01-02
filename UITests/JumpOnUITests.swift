@@ -207,10 +207,12 @@ final class JumpOnUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         // Read the collection without closing or losing the in-progress optional quiz.
-        let jumpMenu = app.buttons["observatory.jump"]
-        XCTAssertTrue(jumpMenu.waitForExistence(timeout: 5))
-        jumpMenu.tap()
-        app.buttons["図鑑へ"].tap()
+        let goCollection = app.buttons["observatory.goCollection"]
+        let goQuiz = app.buttons["observatory.goQuiz"]
+        XCTAssertTrue(goCollection.waitForExistence(timeout: 5))
+        XCTAssertTrue(goCollection.isHittable)
+        XCTAssertTrue(goQuiz.isHittable)
+        goCollection.tap()
         let collectionFilter = app.buttons["observatory.filter"]
         let collectionVisible = NSPredicate { _, _ in collectionFilter.isHittable }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: collectionVisible, object: collectionFilter)], timeout: 10), .completed)
@@ -218,8 +220,8 @@ final class JumpOnUITests: XCTestCase {
         collectionScreenshot.name = "observatory-collection-during-quiz"
         collectionScreenshot.lifetime = .keepAlways
         add(collectionScreenshot)
-        jumpMenu.tap()
-        app.buttons["クイズへ戻る"].tap()
+        XCTAssertTrue(goQuiz.isHittable)
+        goQuiz.tap()
         let resumedProgress = NSPredicate { _, _ in progress.isHittable && progress.label == "回答済み：1 / 4 問" }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resumedProgress, object: progress)], timeout: 10), .completed)
         XCTAssertFalse(answer.isEnabled)

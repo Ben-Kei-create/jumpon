@@ -34,7 +34,6 @@ struct ObservatoryView: View {
                             }
                             .buttonStyle(.bordered)
                             .accessibilityIdentifier("observatory.quiz")
-                            .id("quiz-entry")
                             if showReview {
                                 ScienceReviewView { lastScienceAnswer = $0 }
                                     .id("science-start")
@@ -126,23 +125,21 @@ struct ObservatoryView: View {
                         }
                         .padding()
                     }
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarLeading) {
-                            Menu {
-                                Button("図鑑へ") {
-                                    if reduceMotion { proxy.scrollTo("collection-start", anchor: .top) }
-                                    else { withAnimation { proxy.scrollTo("collection-start", anchor: .top) } }
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if showReview {
+                            VStack(spacing: 0) {
+                                Divider()
+                                Group {
+                                    if dynamicTypeSize.isAccessibilitySize {
+                                        VStack(spacing: 6) { reviewNavigation(proxy: proxy) }
+                                    } else {
+                                        HStack(spacing: 12) { reviewNavigation(proxy: proxy) }
+                                    }
                                 }
-                                Button(showReview ? "クイズへ戻る" : "クイズの入口へ") {
-                                    let anchor = showReview ? "science-start" : "quiz-entry"
-                                    if reduceMotion { proxy.scrollTo(anchor, anchor: .top) }
-                                    else { withAnimation { proxy.scrollTo(anchor, anchor: .top) } }
-                                }
-                            } label: {
-                                Text("移動")
+                                .padding(.horizontal)
+                                .padding(.vertical, 8)
                             }
-                            .accessibilityLabel("観測所内の移動")
-                            .accessibilityIdentifier("observatory.jump")
+                            .background(.background)
                         }
                     }
                     .onChange(of: lastScienceAnswer) { _, id in
@@ -164,6 +161,29 @@ struct ObservatoryView: View {
                 }
             }
         }
+    }
+
+    /// Keep these visible while the quiz is open, without relying on toolbar menu hit testing.
+    @ViewBuilder
+    private func reviewNavigation(proxy: ScrollViewProxy) -> some View {
+        Button {
+            if reduceMotion { proxy.scrollTo("collection-start", anchor: .top) }
+            else { withAnimation { proxy.scrollTo("collection-start", anchor: .top) } }
+        } label: {
+            Text("図鑑へ")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("observatory.goCollection")
+        Button {
+            if reduceMotion { proxy.scrollTo("science-start", anchor: .top) }
+            else { withAnimation { proxy.scrollTo("science-start", anchor: .top) } }
+        } label: {
+            Text("クイズへ戻る")
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("observatory.goQuiz")
     }
 
     // MARK: - Progress Section
