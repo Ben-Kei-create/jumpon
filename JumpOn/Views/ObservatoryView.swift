@@ -34,6 +34,7 @@ struct ObservatoryView: View {
                             }
                             .buttonStyle(.bordered)
                             .accessibilityIdentifier("observatory.quiz")
+                            .id("quiz-entry")
                             if showReview {
                                 ScienceReviewView { lastScienceAnswer = $0 }
                                     .id("science-start")
@@ -95,6 +96,7 @@ struct ObservatoryView: View {
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .id("collection-start")
                             if visible.isEmpty {
                                 Text("表示条件に合う地点はありません。").foregroundStyle(.secondary)
                                 Button("すべて表示") { filter = .all }
@@ -123,6 +125,25 @@ struct ObservatoryView: View {
                             .padding()
                         }
                         .padding()
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarLeading) {
+                            Menu {
+                                Button("図鑑へ") {
+                                    if reduceMotion { proxy.scrollTo("collection-start", anchor: .top) }
+                                    else { withAnimation { proxy.scrollTo("collection-start", anchor: .top) } }
+                                }
+                                Button(showReview ? "クイズへ戻る" : "クイズの入口へ") {
+                                    let anchor = showReview ? "science-start" : "quiz-entry"
+                                    if reduceMotion { proxy.scrollTo(anchor, anchor: .top) }
+                                    else { withAnimation { proxy.scrollTo(anchor, anchor: .top) } }
+                                }
+                            } label: {
+                                Text("移動")
+                            }
+                            .accessibilityLabel("観測所内の移動")
+                            .accessibilityIdentifier("observatory.jump")
+                        }
                     }
                     .onChange(of: lastScienceAnswer) { _, id in
                         guard showReview else { return }

@@ -206,6 +206,27 @@ final class JumpOnUITests: XCTestCase {
         screenshot.name = "science-review"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+        // Read the collection without closing or losing the in-progress optional quiz.
+        let jumpMenu = app.buttons["observatory.jump"]
+        XCTAssertTrue(jumpMenu.waitForExistence(timeout: 5))
+        jumpMenu.tap()
+        app.buttons["図鑑へ"].tap()
+        let collectionFilter = app.buttons["observatory.filter"]
+        let collectionVisible = NSPredicate { _, _ in collectionFilter.isHittable }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: collectionVisible, object: collectionFilter)], timeout: 10), .completed)
+        let collectionScreenshot = XCTAttachment(screenshot: app.screenshot())
+        collectionScreenshot.name = "observatory-collection-during-quiz"
+        collectionScreenshot.lifetime = .keepAlways
+        add(collectionScreenshot)
+        jumpMenu.tap()
+        app.buttons["クイズへ戻る"].tap()
+        let resumedProgress = NSPredicate { _, _ in progress.isHittable && progress.label == "回答済み：1 / 4 問" }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: resumedProgress, object: progress)], timeout: 10), .completed)
+        XCTAssertFalse(answer.isEnabled)
+        let resumedScreenshot = XCTAttachment(screenshot: app.screenshot())
+        resumedScreenshot.name = "observatory-quiz-resumed"
+        resumedScreenshot.lifetime = .keepAlways
+        add(resumedScreenshot)
         // Complete the optional quiz, including a misconception, then restart it.
         for (id, choice) in [("lightyear", 1), ("moon", 1), ("comparison", 1)] {
             let button = app.buttons["science.choice.\(id).\(choice)"]
